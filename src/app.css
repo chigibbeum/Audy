@@ -1,0 +1,149 @@
+@import 'tailwindcss';
+
+/* Audy color palette */
+@theme {
+	/* Everforest-inspired palette */
+	--color-ef-bg: #272e33;
+	--color-ef-fg: #d3c6aa;
+	--color-ef-red: #e67e80;
+	--color-ef-green: #a7c080;
+	--color-ef-yellow: #dbbc7f;
+	--color-ef-blue: #7fbbb3;
+	--color-ef-purple: #d699b6;
+	--color-ef-aqua: #83c092;
+	--color-ef-gray: #859289;
+	--color-ef-bg-dark: #2e383c;
+
+	/* Primary - Libby Maroon (#842D3C) - Signature brand color */
+	--color-primary-50: #fdf2f4;
+	--color-primary-100: #fce7ea;
+	--color-primary-200: #f9d0d7;
+	--color-primary-300: #f4a9b6;
+	--color-primary-400: #ec7a8f;
+	--color-primary-500: #e2525e;
+	--color-primary-600: #c23349;
+	--color-primary-700: #a32840;
+	--color-primary-800: #842d3c;
+	--color-primary-900: #742a38;
+	--color-primary-950: #40121b;
+
+	/* Secondary - Libby Teal (#529EA8) - Books and accents */
+	--color-secondary-50: #f2f9fa;
+	--color-secondary-100: #e0f1f3;
+	--color-secondary-200: #c4e4e8;
+	--color-secondary-300: #9ad0d8;
+	--color-secondary-400: #69b5c0;
+	--color-secondary-500: #529ea8;
+	--color-secondary-600: #42818c;
+	--color-secondary-700: #3a6a73;
+	--color-secondary-800: #355860;
+	--color-secondary-900: #304a51;
+	--color-secondary-950: #1d3036;
+
+	/* Accent - Libby Pink (#E2525E) - CTAs and highlights */
+	--color-accent-50: #fef2f3;
+	--color-accent-100: #fee2e4;
+	--color-accent-200: #fecace;
+	--color-accent-300: #fca5ac;
+	--color-accent-400: #f8727d;
+	--color-accent-500: #e2525e;
+	--color-accent-600: #d03040;
+	--color-accent-700: #ae2434;
+	--color-accent-800: #912130;
+	--color-accent-900: #79212e;
+	--color-accent-950: #420d14;
+
+	/* Neutral - Libby Warm (Cream #F8F5F2 to Charcoal #323232) */
+	--color-warm-50: #f8f5f2;
+	--color-warm-100: #f0ebe6;
+	--color-warm-200: #e2dbd3;
+	--color-warm-300: #d0c5ba;
+	--color-warm-400: #b8a99a;
+	--color-warm-500: #9a887a;
+	--color-warm-600: #7a6b5f;
+	--color-warm-700: #5c514a;
+	--color-warm-800: #423b36;
+	--color-warm-900: #323232;
+	--color-warm-950: #1a1917;
+
+	/* Brand colors - direct access */
+	--color-libby-maroon: #842d3c;
+	--color-libby-teal: #529ea8;
+	--color-libby-pink: #e2525e;
+	--color-libby-cream: #f8f5f2;
+	--color-page-bg: #f6f1e2;
+	--color-libby-charcoal: #323232;
+
+	/* Semantic colors */
+	--color-ink: #22142d;
+	--color-ink-soft: #6f5966;
+	--color-ebook: #529ea8;
+	--color-audiobook: #842d3c;
+	--color-magazine: #e2525e;
+
+	/* Achievement rarity colors */
+	--color-common: #9a887a;
+	--color-uncommon: #529ea8;
+	--color-rare: #842d3c;
+	--color-legendary: #e2525e;
+
+	/* Fonts */
+	--font-display: 'Merriweather', serif;
+	--font-body: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Base styles */
+body {
+	font-family: var(--font-body);
+	background-color: var(--color-page-bg);
+	color: #334155;
+}
+
+.material-symbols-outlined {
+	font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+}
+
+.icon-filled {
+	font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+::-webkit-scrollbar {
+	width: 8px;
+}
+
+::-webkit-scrollbar-track {
+	background: var(--color-page-bg);
+}
+
+::-webkit-scrollbar-thumb {
+	background-color: #d8c8ad;
+	border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background-color: #e88990;
+}
+
+/* Dynamic viewport height support for mobile browsers */
+:root {
+	/* Fallback for browsers that don't support dvh */
+	--vh: 1vh;
+}
+
+/* Use dynamic viewport height (dvh) if supported - accounts for address bar */
+@supports (height: 100dvh) {
+	:root {
+		--vh: 1dvh;
+	}
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+}
