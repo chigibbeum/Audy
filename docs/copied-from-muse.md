@@ -1,8 +1,12 @@
 # Files Copied from Muse
 
-Copied 2026-12-08 from Muse `main` at `b9dce17` (working tree for the two docs). These are **verbatim copies**. Nothing
-was adapted yet, so the project does not build: there's no `package.json` or SvelteKit config yet (milestone 0 in
-[standalone-wrap-plan.md](standalone-wrap-plan.md)).
+Copied 2026-12-08 from Muse `main` at `b9dce17` (working tree for the two docs), originally verbatim.
+
+**Update (milestone 0 scaffold):** the project now builds on SvelteKit 3. `$lib` imports became `#lib` subpath imports
+with explicit `.ts` extensions, and every broken import in the table below is fixed: `schemas/index.ts` added,
+`LibraryBook` removed, XLSX removed from the pipeline and validator, achievements removed from `statsCalculator`, and
+`FileUpload` now takes `processing`/`onFileSelect`/`onError` props in place of the old store. `ReadingStats` is
+still the stats type until milestone 2.
 
 - `src/` holds code meant to be used close to as is.
 - `reference/` holds material to mine for parts. It's outside `src/`, so it will never be compiled; delete it once

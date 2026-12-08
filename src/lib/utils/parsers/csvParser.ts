@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import { BookSchema, type Book, type BookFormat } from '$lib/schemas';
+import { BookSchema, type Book, type BookFormat } from '#lib/schemas/index.ts';
 
 /** Result of parsing a CSV file */
 export interface ParseResult {

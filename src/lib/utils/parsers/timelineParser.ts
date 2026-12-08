@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import { BookSchema, type Book, type BookFormat } from '$lib/schemas';
+import { BookSchema, type Book, type BookFormat } from '#lib/schemas/index.ts';
 
 /** Activity types in Libby timeline exports */
 export type TimelineActivityType = 'borrow' | 'return' | 'renewal' | 'hold' | 'unknown';

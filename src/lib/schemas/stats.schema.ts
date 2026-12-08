@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BookSchema, BookFormatSchema } from './book.schema';
+import { BookSchema, BookFormatSchema } from './book.schema.ts';
 
 /** Achievement rarity levels */
 export const AchievementRaritySchema = z.enum(['common', 'uncommon', 'rare', 'legendary']);

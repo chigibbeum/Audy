@@ -1,6 +1,6 @@
-import type { Book } from '$lib/schemas';
-import type { TaggedBook } from '$lib/utils/parsers/tagParser';
-import type { TimelineBook } from '$lib/utils/parsers/timelineParser';
+import type { Book } from '#lib/schemas/index.ts';
+import type { TaggedBook } from '#lib/utils/parsers/tagParser.ts';
+import type { TimelineBook } from '#lib/utils/parsers/timelineParser.ts';
 
 /** Data source types */
 export type DataSource = 'libby-timeline' | 'libby-tag' | 'csv' | 'merged';

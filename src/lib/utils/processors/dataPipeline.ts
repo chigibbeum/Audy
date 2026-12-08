@@ -1,7 +1,6 @@
-import type { Book, LibbyExport } from '$lib/schemas';
-import { parseCSV, parseCSVFile } from '$lib/utils/parsers/csvParser';
-import { parseXLSXFile } from '$lib/utils/parsers/xlsxParser';
-import { validateBooks, validateDateRange, validateFile } from '$lib/utils/validators';
+import type { Book, LibbyExport } from '#lib/schemas/index.ts';
+import { parseCSV, parseCSVFile } from '#lib/utils/parsers/csvParser.ts';
+import { validateBooks, validateDateRange, validateFile } from '#lib/utils/validators/index.ts';
 
 /**
  * Result of processing an uploaded file
@@ -55,31 +54,17 @@ export async function processFile(
 
 		// Stage 2: Parse file
 		onProgress?.('parsing', 30);
-		let books: Book[] = [];
-
-		if (fileValidation.fileType === 'csv') {
-			const parseResult = await parseCSVFile(file);
-			if (!parseResult.success) {
-				return {
-					success: false,
-					errors: parseResult.errors,
-					warnings: parseResult.warnings
-				};
-			}
-			books = parseResult.books;
-			warnings.push(...parseResult.warnings);
-		} else if (fileValidation.fileType === 'xlsx') {
-			const parseResult = await parseXLSXFile(file);
-			if (!parseResult.success) {
-				return {
-					success: false,
-					errors: parseResult.errors,
-					warnings: parseResult.warnings
-				};
-			}
-			books = parseResult.books;
-			warnings.push(...parseResult.warnings);
+		// validateFile only accepts CSV
+		const parseResult = await parseCSVFile(file);
+		if (!parseResult.success) {
+			return {
+				success: false,
+				errors: parseResult.errors,
+				warnings: parseResult.warnings
+			};
 		}
+		const books: Book[] = parseResult.books;
+		warnings.push(...parseResult.warnings);
 
 		// Stage 3: Validate data
 		onProgress?.('validating', 50);
@@ -109,7 +94,7 @@ export async function processFile(
 		// Create LibbyExport object
 		const exportData: LibbyExport = {
 			uploadDate: new Date(),
-			dataSource: fileValidation.fileType as 'csv' | 'xlsx',
+			dataSource: 'csv',
 			year: targetYear,
 			books
 		};

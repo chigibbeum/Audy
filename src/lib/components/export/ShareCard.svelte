@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { ReadingStats } from '$lib/schemas';
-	import type { ExportFormat } from '$lib/utils/export/imageExporter';
+	import type { ReadingStats } from '#lib/schemas/index.ts';
+	import type { ExportFormat } from '#lib/utils/export/imageExporter.ts';
 
 	interface Props {
 		stats: ReadingStats;

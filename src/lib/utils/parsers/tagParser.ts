@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import { BookSchema, type Book, type BookFormat } from '$lib/schemas';
+import { BookSchema, type Book, type BookFormat } from '#lib/schemas/index.ts';
 
 /** A book with associated tags from Libby tag export */
 export interface TaggedBook extends Book {

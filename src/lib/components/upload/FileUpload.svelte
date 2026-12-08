@@ -1,15 +1,18 @@
 <script lang="ts">
-	import { uploadStore, isProcessing } from '$lib/stores/upload';
-	import { validateFile, SUPPORTED_EXTENSIONS, MAX_FILE_SIZE } from '$lib/utils/validators';
+	import { validateFile, SUPPORTED_EXTENSIONS, MAX_FILE_SIZE } from '#lib/utils/validators/index.ts';
 
 	interface Props {
 		/** Called when a valid file is selected */
 		onFileSelect?: (file: File) => void;
+		/** Called with a readable message when the file is rejected */
+		onError?: (message: string) => void;
+		/** Disables the drop zone and shows a spinner while a file is processed */
+		processing?: boolean;
 		/** Additional CSS classes */
 		class?: string;
 	}
 
-	let { onFileSelect, class: className = '' }: Props = $props();
+	let { onFileSelect, onError, processing = false, class: className = '' }: Props = $props();
 
 	let isDragOver = $state(false);
 	let isMobile = $state(false);
@@ -64,16 +67,15 @@
 		const validation = validateFile(file);
 
 		if (!validation.valid) {
-			uploadStore.setError(validation.errors.join('. '));
+			onError?.(validation.errors.join('. '));
 			return;
 		}
 
-		// Set file in store and notify parent
-		uploadStore.setFile(file);
 		onFileSelect?.(file);
 	}
 
 	function openFilePicker() {
+		if (processing) return;
 		fileInput?.click();
 	}
 
@@ -88,9 +90,10 @@
 <div
 	class="file-upload {className}"
 	class:drag-over={isDragOver}
-	class:disabled={$isProcessing}
+	class:disabled={processing}
 	role="button"
 	tabindex="0"
+	aria-disabled={processing}
 	ondragover={handleDragOver}
 	ondragleave={handleDragLeave}
 	ondrop={handleDrop}
@@ -104,11 +107,11 @@
 		accept={acceptedTypes}
 		onchange={handleFileInput}
 		class="hidden"
-		disabled={$isProcessing}
+		disabled={processing}
 	/>
 
 	<div class="upload-content">
-		{#if $isProcessing}
+		{#if processing}
 			<div class="upload-icon processing">
 				<svg class="animate-spin" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 					<circle cx="12" cy="12" r="10" stroke-opacity="0.25" />
@@ -126,13 +129,13 @@
 			</div>
 			<p class="upload-text">
 				{#if isMobile}
-					<span class="font-semibold">Tap to Upload</span>
+					<strong>Tap to upload</strong>
 				{:else}
-					<span class="font-semibold">Click to upload</span> or drag and drop
+					<strong>Click to upload</strong> or drag and drop
 				{/if}
 			</p>
 			<p class="upload-hint">
-				CSV or XLSX (max {maxSizeMB}MB)
+				Libby export CSV (max {maxSizeMB}MB)
 			</p>
 		{/if}
 	</div>
@@ -246,7 +249,7 @@
 
 		.file-upload:hover {
 			border-color: var(--color-libby-maroon);
-			background: #6b2430;
+			background: var(--color-primary-900);
 		}
 
 		.file-upload:focus {
@@ -254,7 +257,7 @@
 		}
 
 		.file-upload.drag-over {
-			background: #6b2430;
+			background: var(--color-primary-900);
 			transform: scale(1);
 		}
 

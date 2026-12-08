@@ -10,8 +10,7 @@ import type {
 	WeekdayData,
 	AuthorStat,
 	GenreStat
-} from '$lib/schemas';
-import { evaluateAchievements } from '$lib/achievements';
+} from '#lib/schemas/index.ts';
 
 const MONTH_NAMES = [
 	'January', 'February', 'March', 'April', 'May', 'June',
@@ -38,21 +37,16 @@ export function calculateStats(books: Book[], year?: number): ReadingStats {
 	const content = calculateContent(filteredBooks);
 	const reading = calculateReadingMetrics(filteredBooks);
 
-	// Build stats object first (with empty achievements)
-	const stats: ReadingStats = {
+	return {
 		year: targetYear,
 		summary,
 		temporal,
 		content,
 		reading,
+		// Achievements are planned for v2
 		achievements: [],
 		books: filteredBooks
 	};
-
-	// Evaluate achievements using the engine
-	stats.achievements = evaluateAchievements(stats);
-
-	return stats;
 }
 
 /**

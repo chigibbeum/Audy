@@ -29,16 +29,6 @@ export const CompletionSourceSchema = z.enum([
 ]);
 export type CompletionSource = z.infer<typeof CompletionSourceSchema>;
 
-/** User-facing listening status of a library book */
-export const BookStatusSchema = z.enum([
-	'currently_listening',
-	'want_to_listen',
-	'finished',
-	'did_not_finish',
-	'paused'
-]);
-export type BookStatus = z.infer<typeof BookStatusSchema>;
-
 /** A book/item borrowed from Libby */
 export const BookSchema = z.object({
 	/** Book title */

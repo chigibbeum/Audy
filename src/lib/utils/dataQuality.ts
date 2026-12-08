@@ -3,8 +3,7 @@
  * Handles missing data elegantly and shows what's available.
  */
 
-import type { Book } from '$lib/schemas';
-import type { LibraryBook } from '$lib/stores/library';
+import type { Book } from '#lib/schemas/index.ts';
 
 /** Data quality level */
 export type DataQuality = 'complete' | 'good' | 'partial' | 'minimal';
@@ -113,7 +112,7 @@ const FEATURE_LABELS: Record<string, string> = {
 /**
  * Check if a field has a value
  */
-function hasValue(book: Book | LibraryBook, field: string): boolean {
+function hasValue(book: Book, field: string): boolean {
 	const value = (book as Record<string, unknown>)[field];
 
 	if (value === undefined || value === null) return false;
@@ -127,7 +126,7 @@ function hasValue(book: Book | LibraryBook, field: string): boolean {
  * Analyze field availability across a collection
  */
 export function analyzeFieldAvailability(
-	books: Array<Book | LibraryBook>
+	books: Array<Book>
 ): FieldAvailability[] {
 	const fields = [
 		'title',
@@ -284,7 +283,7 @@ export function generateSuggestions(
  * Generate a complete data quality report
  */
 export function analyzeDataQuality(
-	books: Array<Book | LibraryBook>
+	books: Array<Book>
 ): DataQualityReport {
 	if (books.length === 0) {
 		return {
@@ -345,7 +344,7 @@ export function getQualityColor(quality: DataQuality): string {
  */
 export function isFeatureAvailable(
 	feature: keyof typeof FEATURE_REQUIREMENTS,
-	books: Array<Book | LibraryBook>,
+	books: Array<Book>,
 	minPercentage: number = 30
 ): boolean {
 	const requirements = FEATURE_REQUIREMENTS[feature];
@@ -380,7 +379,7 @@ export function getFallbackMessage(feature: string): string {
  * Safely get a book field with fallback
  */
 export function safeGet<T>(
-	book: Book | LibraryBook,
+	book: Book,
 	field: string,
 	fallback: T
 ): T {
@@ -396,7 +395,7 @@ export function safeGet<T>(
 /**
  * Filter books that have required fields
  */
-export function filterBooksWithFields<T extends Book | LibraryBook>(
+export function filterBooksWithFields<T extends Book>(
 	books: T[],
 	requiredFields: string[]
 ): T[] {

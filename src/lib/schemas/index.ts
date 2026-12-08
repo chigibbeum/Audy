@@ -1,0 +1,50 @@
+// Book schemas and types (one Libby export row)
+export {
+	BookSchema,
+	BookFormatSchema,
+	CompletionStatusSchema,
+	CompletionConfidenceSchema,
+	CompletionSourceSchema,
+	DataSourceSchema,
+	LibbyExportSchema,
+	parseBook,
+	parseLibbyExport,
+	validateBook,
+	validateLibbyExport,
+	type Book,
+	type BookFormat,
+	type CompletionStatus,
+	type CompletionConfidence,
+	type CompletionSource,
+	type DataSource,
+	type LibbyExport,
+	type SafeParseResult
+} from './book.schema.ts';
+
+// Year stats schemas and types (to be reshaped into WrapStats in milestone 2)
+export {
+	AchievementRaritySchema,
+	AchievementSchema,
+	AuthorStatSchema,
+	ContentStatsSchema,
+	GenreStatSchema,
+	MonthlyDataSchema,
+	ReadingMetricsSchema,
+	ReadingStatsSchema,
+	SummaryStatsSchema,
+	TemporalStatsSchema,
+	WeekdayDataSchema,
+	parseReadingStats,
+	validateReadingStats,
+	type Achievement,
+	type AchievementRarity,
+	type AuthorStat,
+	type ContentStats,
+	type GenreStat,
+	type MonthlyData,
+	type ReadingMetrics,
+	type ReadingStats,
+	type SummaryStats,
+	type TemporalStats,
+	type WeekdayData
+} from './stats.schema.ts';

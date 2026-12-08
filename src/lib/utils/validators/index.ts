@@ -10,4 +10,4 @@ export {
 	SUPPORTED_MIME_TYPES,
 	type ValidationResult,
 	type FileValidationResult
-} from './dataValidator';
+} from './dataValidator.ts';

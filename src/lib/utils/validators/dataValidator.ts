@@ -1,18 +1,14 @@
-import { BookSchema, type Book } from '$lib/schemas';
+import { BookSchema, type Book } from '#lib/schemas/index.ts';
 import { z } from 'zod';
 
 /** Maximum file size in bytes (10MB) */
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
-/** Supported file extensions */
-export const SUPPORTED_EXTENSIONS = ['.csv', '.xlsx', '.xls'];
+/** Supported file extensions. Libby exports are CSV; XLSX is not supported. */
+export const SUPPORTED_EXTENSIONS = ['.csv'];
 
 /** Supported MIME types */
-export const SUPPORTED_MIME_TYPES = [
-	'text/csv',
-	'application/vnd.ms-excel',
-	'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-];
+export const SUPPORTED_MIME_TYPES = ['text/csv'];
 
 /** Validation result */
 export interface ValidationResult {
@@ -23,7 +19,7 @@ export interface ValidationResult {
 
 /** File validation result */
 export interface FileValidationResult extends ValidationResult {
-	fileType: 'csv' | 'xlsx' | 'unknown';
+	fileType: 'csv' | 'unknown';
 }
 
 /**
@@ -55,11 +51,11 @@ export function validateFile(file: File): FileValidationResult {
 
 	if (extension === '.csv' || mimeType === 'text/csv') {
 		result.fileType = 'csv';
-	} else if (extension === '.xlsx' || extension === '.xls' || mimeType.includes('spreadsheet') || mimeType.includes('excel')) {
-		result.fileType = 'xlsx';
 	} else {
 		result.valid = false;
-		result.errors.push(`Unsupported file type: ${extension || mimeType}. Supported: CSV and XLSX`);
+		result.errors.push(
+			`Unsupported file type: ${extension || mimeType}. Please upload the CSV file from your Libby export.`
+		);
 	}
 
 	return result;

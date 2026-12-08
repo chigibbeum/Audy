@@ -1,6 +1,5 @@
-import type { Book } from '$lib/schemas';
-import type { MergedBook } from './dataMerger';
-import type { LibraryBook } from '$lib/stores/library';
+import type { Book } from '#lib/schemas/index.ts';
+import type { MergedBook } from './dataMerger.ts';
 
 /** Possible completion statuses */
 export type CompletionStatus = 'finished' | 'started' | 'dnf' | 'browsed' | 'unread' | 'unknown';
@@ -135,7 +134,7 @@ function calculateBorrowDays(checkoutDate: Date, returnDate?: Date): number {
  * Estimates expected reading time based on book properties
  */
 function estimateReadingDays(
-	book: Book | MergedBook | LibraryBook,
+	book: Book | MergedBook,
 	options: Required<AnalysisOptions>
 ): number | null {
 	if (book.format === 'audiobook' && book.durationMinutes) {
@@ -197,7 +196,7 @@ function analyzeTagSignal(tags: string[]): { status: CompletionStatus; weight: n
  * Analyzes borrow duration to infer completion status
  */
 function analyzeDurationSignal(
-	book: Book | MergedBook | LibraryBook,
+	book: Book | MergedBook,
 	options: Required<AnalysisOptions>
 ): { status: CompletionStatus; weight: number } | null {
 	const borrowDays = calculateBorrowDays(book.checkoutDate, book.returnDate);
@@ -248,7 +247,7 @@ function analyzeDurationSignal(
  * Analyzes renewal count to infer engagement level
  */
 function analyzeRenewalSignal(
-	book: Book | MergedBook | LibraryBook
+	book: Book | MergedBook
 ): { status: CompletionStatus; weight: number } | null {
 	const renewals = book.renewalCount || 0;
 
@@ -269,7 +268,7 @@ function analyzeRenewalSignal(
  * Analyzes format-specific patterns
  */
 function analyzeFormatSignal(
-	book: Book | MergedBook | LibraryBook
+	book: Book | MergedBook
 ): { status: CompletionStatus; weight: number } | null {
 	// Magazines are typically read quickly or browsed
 	if (book.format === 'magazine') {
@@ -437,7 +436,7 @@ function generateReasons(signals: CompletionAnalysis['signals']): string[] {
  * Analyzes a single book to determine completion status
  */
 export function analyzeCompletion(
-	book: Book | MergedBook | LibraryBook,
+	book: Book | MergedBook,
 	tags: string[] = [],
 	options: AnalysisOptions = {}
 ): CompletionAnalysis {
@@ -447,7 +446,6 @@ export function analyzeCompletion(
 	const allTags = [
 		...tags,
 		...((book as MergedBook).tags || []),
-		...((book as LibraryBook).userEdits?.tags || [])
 	];
 
 	// Analyze each signal
@@ -476,7 +474,7 @@ export function analyzeCompletion(
  * Analyzes multiple books and returns batch results
  */
 export function analyzeCompletionBatch(
-	books: (Book | MergedBook | LibraryBook)[],
+	books: (Book | MergedBook)[],
 	options: AnalysisOptions = {}
 ): BatchAnalysisResult {
 	const analyses = new Map<string, CompletionAnalysis>();
@@ -495,7 +493,7 @@ export function analyzeCompletionBatch(
 
 	for (const book of books) {
 		// Create a unique key for the book
-		const key = (book as LibraryBook).id || `${book.title}|${book.author}`;
+		const key = `${book.title}|${book.author}`;
 
 		const analysis = analyzeCompletion(book, [], options);
 		analyses.set(key, analysis);
@@ -523,7 +521,7 @@ export function analyzeCompletionBatch(
  * Suggests the most likely status for a book based on available data
  */
 export function suggestStatus(
-	book: Book | MergedBook | LibraryBook,
+	book: Book | MergedBook,
 	tags: string[] = []
 ): CompletionStatus {
 	const analysis = analyzeCompletion(book, tags);
@@ -541,7 +539,7 @@ export function isHighConfidence(analysis: CompletionAnalysis): boolean {
  * Returns true if the book appears to have been read/completed
  */
 export function wasLikelyRead(
-	book: Book | MergedBook | LibraryBook,
+	book: Book | MergedBook,
 	tags: string[] = []
 ): boolean {
 	const analysis = analyzeCompletion(book, tags);
@@ -555,7 +553,7 @@ export function wasLikelyRead(
  * Returns true if the book appears to have been only browsed
  */
 export function wasLikelyBrowsed(
-	book: Book | MergedBook | LibraryBook,
+	book: Book | MergedBook,
 	tags: string[] = []
 ): boolean {
 	const analysis = analyzeCompletion(book, tags);
