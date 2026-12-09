@@ -22,3 +22,7 @@ vite.config.ts.timestamp-*
 *.csv
 *.xlsx
 !tests/fixtures/*.csv
+
+# Real Libby timeline exports (any extension) and a scratch folder for them
+libbytimeline-*
+local-data/

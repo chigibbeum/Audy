@@ -113,7 +113,7 @@ export const BookSchema = z.object({
 export type Book = z.infer<typeof BookSchema>;
 
 /** Data source types for Libby exports */
-export const DataSourceSchema = z.enum(['csv', 'xlsx', 'manual']);
+export const DataSourceSchema = z.enum(['csv', 'json', 'manual']);
 export type DataSource = z.infer<typeof DataSourceSchema>;
 
 /** Raw export data from Libby */

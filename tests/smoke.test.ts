@@ -23,12 +23,14 @@ test('a row without a title is rejected', () => {
 	assert.equal(BookSchema.safeParse({ author: 'No Title', checkoutDate: '2026-01-01' }).success, false);
 });
 
-test('only CSV uploads are accepted', () => {
+test('JSON and CSV uploads are accepted; spreadsheets are not', () => {
+	const json = new File(['{"timeline":[]}'], 'libby.json', { type: 'application/json' });
 	const csv = new File(['title,author\n'], 'libby.csv', { type: 'text/csv' });
 	const xlsx = new File(['x'], 'libby.xlsx', {
 		type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 	});
 
-	assert.equal(validateFile(csv).valid, true);
+	assert.equal(validateFile(json).fileType, 'json');
+	assert.equal(validateFile(csv).fileType, 'csv');
 	assert.equal(validateFile(xlsx).valid, false);
 });

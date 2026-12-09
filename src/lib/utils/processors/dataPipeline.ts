@@ -1,5 +1,6 @@
 import type { Book, LibbyExport } from '#lib/schemas/index.ts';
 import { parseCSV, parseCSVFile } from '#lib/utils/parsers/csvParser.ts';
+import { parseLibbyTimelineJson } from '#lib/utils/parsers/libbyJsonParser.ts';
 import { validateBooks, validateDateRange, validateFile } from '#lib/utils/validators/index.ts';
 
 /**
@@ -54,8 +55,9 @@ export async function processFile(
 
 		// Stage 2: Parse file
 		onProgress?.('parsing', 30);
-		// validateFile only accepts CSV
-		const parseResult = await parseCSVFile(file);
+		const fileType = fileValidation.fileType === 'json' ? 'json' : 'csv';
+		const parseResult =
+			fileType === 'json' ? parseLibbyTimelineJson(await file.text()) : await parseCSVFile(file);
 		if (!parseResult.success) {
 			return {
 				success: false,
@@ -94,7 +96,7 @@ export async function processFile(
 		// Create LibbyExport object
 		const exportData: LibbyExport = {
 			uploadDate: new Date(),
-			dataSource: 'csv',
+			dataSource: fileType,
 			year: targetYear,
 			books
 		};

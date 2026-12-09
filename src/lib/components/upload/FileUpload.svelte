@@ -135,7 +135,7 @@
 				{/if}
 			</p>
 			<p class="upload-hint">
-				Libby export CSV (max {maxSizeMB}MB)
+				Libby timeline export, JSON or CSV (max {maxSizeMB}MB)
 			</p>
 		{/if}
 	</div>

@@ -21,6 +21,14 @@ export {
 	type SafeParseResult
 } from './book.schema.ts';
 
+// Libby JSON timeline export
+export {
+	LibbyTimelineEntrySchema,
+	LibbyTimelineExportSchema,
+	type LibbyTimelineEntry,
+	type LibbyTimelineExport
+} from './libbyTimeline.schema.ts';
+
 // Year stats schemas and types (to be reshaped into WrapStats in milestone 2)
 export {
 	AchievementRaritySchema,

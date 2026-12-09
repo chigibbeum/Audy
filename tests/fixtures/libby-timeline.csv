@@ -1,0 +1,9 @@
+cover,title,author,publisher,isbn,timestamp,activity,details,library
+https://example.com/covers/1000007.jpg,Small Hours,Priya Nair,Lantern Audio,9780000000007,"December 07, 2026 20:28",Borrowed, 21 days ,Example Public Library
+https://example.com/covers/1000005.jpg,The Lantern Keeper,Ada Finch,Harbor House,9780000000005,"August 19, 2026 16:20",Borrowed, 21 days ,Example Public Library
+https://example.com/covers/1000004.jpg,Paper Harbors,Lena Ortiz,Lantern Audio,9780000000004,"July 04, 2026 21:10",Borrowed,,Example Public Library
+https://example.com/covers/1000003.jpg,Quiet Orbit,M. Okafor,Lantern Audio,9780000000003,"May 20, 2026 07:45",Borrowed, 7 days ,Example Public Library
+https://example.com/covers/1000001.jpg,The Lantern Keeper,Ada Finch,Lantern Audio,9780000000001,"March 02, 2026 09:15",Borrowed, 21 days ,Example Public Library
+https://example.com/covers/1000002.jpg,Salt and Signal,Rowan Pike,Harbor House,9780000000002,"February 14, 2026 12:00",Borrowed, 21 days ,Example Public Library
+https://example.com/covers/1000001.jpg,The Lantern Keeper,Ada Finch,Lantern Audio,9780000000001,"January 12, 2026 18:34",Borrowed, 21 days ,Example Public Library
+https://example.com/covers/1000006.jpg,Field Notes on Rain,Sam Hale,"Northwind Audio, Inc",9780000000006,"December 28, 2025 22:05",Borrowed, 21 days ,Example Public Library

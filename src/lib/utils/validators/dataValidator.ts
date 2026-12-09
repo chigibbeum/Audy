@@ -4,11 +4,14 @@ import { z } from 'zod';
 /** Maximum file size in bytes (10MB) */
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
-/** Supported file extensions. Libby exports are CSV; XLSX is not supported. */
-export const SUPPORTED_EXTENSIONS = ['.csv'];
+/**
+ * Supported file extensions: Libby's timeline export as JSON (preferred, it
+ * includes formats and exact times) or CSV. XLSX is not supported.
+ */
+export const SUPPORTED_EXTENSIONS = ['.json', '.csv'];
 
 /** Supported MIME types */
-export const SUPPORTED_MIME_TYPES = ['text/csv'];
+export const SUPPORTED_MIME_TYPES = ['application/json', 'text/csv'];
 
 /** Validation result */
 export interface ValidationResult {
@@ -19,7 +22,7 @@ export interface ValidationResult {
 
 /** File validation result */
 export interface FileValidationResult extends ValidationResult {
-	fileType: 'csv' | 'unknown';
+	fileType: 'json' | 'csv' | 'unknown';
 }
 
 /**
@@ -49,12 +52,14 @@ export function validateFile(file: File): FileValidationResult {
 	const extension = getFileExtension(file.name);
 	const mimeType = file.type.toLowerCase();
 
-	if (extension === '.csv' || mimeType === 'text/csv') {
+	if (extension === '.json' || mimeType === 'application/json') {
+		result.fileType = 'json';
+	} else if (extension === '.csv' || mimeType === 'text/csv') {
 		result.fileType = 'csv';
 	} else {
 		result.valid = false;
 		result.errors.push(
-			`Unsupported file type: ${extension || mimeType}. Please upload the CSV file from your Libby export.`
+			`Unsupported file type: ${extension || mimeType}. Please upload your Libby timeline export (JSON or CSV).`
 		);
 	}
 

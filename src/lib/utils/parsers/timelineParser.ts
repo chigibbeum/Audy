@@ -10,6 +10,8 @@ export interface TimelineBook extends Book {
 	activityType: TimelineActivityType;
 	/** When this activity occurred */
 	activityDate: Date;
+	/** Every borrow of this book, oldest first (re-borrows count as separate loans) */
+	borrowDates: Date[];
 	/** Source of this data */
 	dataSource: 'libby-timeline';
 }
@@ -145,7 +147,7 @@ function parseDate(value: string | undefined): Date | undefined {
 /**
  * Determines the book format from a string value
  */
-function parseFormat(value: string | undefined): BookFormat {
+export function parseFormat(value: string | undefined): BookFormat {
 	if (!value) return 'ebook';
 
 	const normalized = value.toLowerCase().trim();
@@ -162,7 +164,7 @@ function parseFormat(value: string | undefined): BookFormat {
 /**
  * Determines the activity type from a string value
  */
-function parseActivityType(value: string | undefined): TimelineActivityType {
+export function parseActivityType(value: string | undefined): TimelineActivityType {
 	if (!value) return 'unknown';
 
 	const normalized = value.toLowerCase().trim();
@@ -340,6 +342,7 @@ export function parseTimelineExport(csvContent: string): TimelineParseResult {
 				...parseResult.data,
 				activityType,
 				activityDate: activityDate || new Date(),
+				borrowDates: [],
 				dataSource: 'libby-timeline'
 			};
 
@@ -362,6 +365,7 @@ export function parseTimelineExport(csvContent: string): TimelineParseResult {
 			borrowDates.sort((a, b) => a.getTime() - b.getTime());
 			book.checkoutDate = borrowDates[0];
 		}
+		book.borrowDates = borrowDates;
 
 		// Use latest return date
 		if (returnDates.length > 0) {
