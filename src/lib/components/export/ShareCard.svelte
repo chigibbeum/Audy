@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { WrapStats } from '#lib/schemas/index.ts';
 	import type { ExportFormat } from '#lib/utils/export/imageExporter.ts';
+	import { formatHours, monthName, plural } from '#lib/utils/format.ts';
 
 	interface Props {
 		stats: WrapStats;
@@ -11,15 +12,11 @@
 
 	let { stats, format, title }: Props = $props();
 
-	const monthName = (month: number) =>
-		new Date(2000, month - 1, 1).toLocaleString('en', { month: 'long' });
-
 	const displayTitle = $derived(title ?? `${stats.year} Year in Review`);
-	const hoursListened = $derived(Math.round(stats.totalRuntimeMinutes / 60));
+	const hoursListened = $derived(formatHours(stats.totalRuntimeMinutes));
 	const topAuthor = $derived(stats.topAuthors[0]);
 	const topNarrator = $derived(stats.topNarrators[0]);
 	const topGenre = $derived(stats.topGenres[0]);
-	const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 	// Determine layout based on aspect ratio
 	const isVertical = $derived(format.height > format.width);
@@ -62,9 +59,9 @@
 						<span class="stat-name">Loans</span>
 					</div>
 				{/if}
-				{#if hoursListened > 0}
+				{#if stats.totalRuntimeMinutes >= 30}
 					<div class="stat-item">
-						<span class="stat-number">{hoursListened.toLocaleString()}</span>
+						<span class="stat-number">{hoursListened}</span>
 						<span class="stat-name">Hours of Audio</span>
 					</div>
 				{/if}

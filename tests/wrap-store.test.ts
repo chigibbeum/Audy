@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { get } from 'svelte/store';
+
+import type { AudiobookMetadata } from '#lib/schemas/index.ts';
+import {
+	createWrapStore,
+	deriveLookupScope,
+	deriveUnmatchedBooks,
+	deriveWrapStats
+} from '#lib/stores/wrap.store.ts';
+
+const fixture = readFileSync(new URL('./fixtures/libby-timeline.json', import.meta.url), 'utf8');
+const exportFile = () => new File([fixture], 'libbytimeline-test.json', { type: 'application/json' });
+
+const metadata = (title: string, runtimeMinutes: number): AudiobookMetadata => ({
+	asin: 'B000TEST00',
+	title,
+	authors: [],
+	narrators: ['N. Reader'],
+	runtimeMinutes,
+	genres: [['Literature & Fiction']],
+	coverUrl: null,
+	publisher: null,
+	abridged: false,
+	confidence: 'title'
+});
+
+/** Route stand-in: every other title matches */
+function stubRoute() {
+	let n = 0;
+	const titles: string[] = [];
+	const fetchFn = (async (input: string | URL | Request) => {
+		const title = new URL(String(input), 'http://localhost').searchParams.get('title')!;
+		titles.push(title);
+		n += 1;
+		return Response.json({ match: n % 2 === 1 ? metadata(title, 100 * n) : null });
+	}) as typeof fetch;
+	return { fetchFn, titles };
+}
+
+function setup(fetchFn?: typeof fetch) {
+	const store = createWrapStore({ fetchFn, retryDelayMs: 0, now: () => new Date(2030, 0, 1) });
+	return {
+		store,
+		stats: deriveWrapStats(store),
+		unmatched: deriveUnmatchedBooks(store),
+		scope: deriveLookupScope(store)
+	};
+}
+
+test('importing an export selects its newest year and computes stats without lookups', async () => {
+	const { store, stats } = setup();
+	await store.importFile(exportFile());
+
+	const state = get(store);
+	assert.equal(state.status, 'ready');
+	assert.equal(state.dataSource, 'json');
+	assert.equal(state.year, state.years[0]);
+	assert.ok(state.years.length >= 1);
+
+	const wrap = get(stats);
+	assert.ok(wrap && wrap.bookCount > 0);
+	assert.equal(wrap.coverage.withRuntime, 0, 'nothing looked up yet');
+});
+
+test('a file that is not an export becomes a readable error', async () => {
+	const { store } = setup();
+	await store.importFile(new File(['{"hello":1}'], 'other.json', { type: 'application/json' }));
+
+	const state = get(store);
+	assert.equal(state.status, 'error');
+	assert.ok(state.errors.length > 0);
+	assert.equal(state.year, null);
+});
+
+test('a lookup fills in metadata, lists unmatched books, and skips them next time', async () => {
+	const { fetchFn, titles } = stubRoute();
+	const { store, stats, unmatched, scope } = setup(fetchFn);
+	await store.importFile(exportFile());
+	const total = get(scope).candidates;
+	assert.equal(get(scope).resolved, 0);
+	assert.ok(total > 0);
+
+	await store.startLookup();
+
+	const state = get(store);
+	assert.equal(state.lookup.status, 'done');
+	assert.equal(state.lookup.progress?.done, total);
+	assert.equal(titles.length, total, 'one request per distinct audiobook');
+	assert.equal(get(scope).resolved, total);
+
+	const wrap = get(stats)!;
+	assert.equal(wrap.coverage.withRuntime, state.lookup.progress?.matched);
+	assert.ok(wrap.longestBook, 'a matched length becomes a highlight');
+	assert.equal(get(unmatched).length, state.lookup.progress?.unmatched);
+
+	await store.startLookup();
+	assert.equal(titles.length, total, 'nothing is looked up twice');
+});
+
+test('when every lookup fails, the lookup is marked unavailable and the wrap still works', async () => {
+	const fetchFn = (async () => new Response('{}', { status: 502 })) as typeof fetch;
+	const { store, stats } = setup(fetchFn);
+	await store.importFile(exportFile());
+
+	await store.startLookup();
+
+	assert.equal(get(store).lookup.status, 'unavailable');
+	assert.ok(get(stats)!.bookCount > 0);
+});
+
+test('stopping keeps results so far; reset clears everything', async () => {
+	const { store } = setup();
+	let calls = 0;
+	const stoppable = createWrapStore({
+		retryDelayMs: 0,
+		fetchFn: (async (input: string | URL | Request) => {
+			calls += 1;
+			// Requests 1–3 start together; stop when the fourth goes out, after the first has landed
+			if (calls === 4) stoppable.stopLookup();
+			const title = new URL(String(input), 'http://localhost').searchParams.get('title')!;
+			return Response.json({ match: metadata(title, 60) });
+		}) as typeof fetch
+	});
+	await stoppable.importFile(exportFile());
+
+	await stoppable.startLookup();
+
+	const state = get(stoppable);
+	assert.equal(state.lookup.status, 'stopped');
+	assert.ok(state.lookup.results.size >= 1 && state.lookup.results.size < get(deriveLookupScope(stoppable)).candidates);
+
+	stoppable.reset();
+	assert.equal(get(stoppable).status, 'empty');
+	assert.equal(get(stoppable).lookup.results.size, 0);
+	assert.equal(get(store).status, 'empty', 'stores are independent');
+});

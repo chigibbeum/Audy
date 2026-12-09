@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import type { AudiobookMetadata } from '#lib/schemas/index.ts';
 import { WrapStatsSchema } from '#lib/schemas/index.ts';
 import { parseLibbyTimelineJson } from '#lib/utils/parsers/libbyJsonParser.ts';
-import { calculateWrap, type WrapInputBook } from '#lib/utils/processors/wrapCalculator.ts';
+import { calculateWrap, wrapYears, type WrapInputBook } from '#lib/utils/processors/wrapCalculator.ts';
 
 /** Local-time date, so month bucketing doesn't depend on the test machine's zone */
 const on = (year: number, month: number, day = 15) => new Date(year, month - 1, day, 12);
@@ -197,4 +197,40 @@ test('the synthetic Libby fixture produces a valid wrap', () => {
 		assert.equal(stats.months.reduce((n, m) => n + m.bookCount, 0) >= stats.bookCount, true);
 	}
 	assert.ok(parsed.books.some((b) => b.coverColor), 'cover colors survive parsing');
+});
+
+test('a year still in progress: the current month counts but cannot be the quietest or empty', () => {
+	const books = [
+		book('Jan A', 'A', [on(2026, 1)]),
+		book('Jan B', 'A', [on(2026, 1)]),
+		book('Feb', 'A', [on(2026, 2)]),
+		book('Mar A', 'A', [on(2026, 3)]),
+		book('Mar B', 'A', [on(2026, 3)]),
+		book('Dec', 'A', [on(2026, 12, 2)])
+	];
+
+	const midDecember = calculateWrap(books, 2026, { asOf: on(2026, 12, 9) });
+	assert.equal(midDecember.completeMonthCount, 11);
+	assert.deepEqual(midDecember.quietestMonth, { month: 2, bookCount: 1 }, 'December ties February but is not over');
+	assert.equal(midDecember.months[11].bookCount, 1, 'December still shows its books');
+	assert.equal(midDecember.emptyMonthCount, 11 - 3, 'April–November');
+
+	const complete = calculateWrap(books, 2026, { asOf: on(2027, 1, 2) });
+	assert.equal(complete.completeMonthCount, 12);
+	assert.equal(complete.emptyMonthCount, 12 - 4);
+
+	assert.equal(calculateWrap(books, 2026).completeMonthCount, 12, 'no asOf: the year is complete');
+});
+
+test('in its first month, a year has no quietest month and no empty months yet', () => {
+	const stats = calculateWrap([book('New Year', 'A', [on(2027, 1, 2)])], 2027, { asOf: on(2027, 1, 20) });
+	assert.equal(stats.completeMonthCount, 0);
+	assert.equal(stats.quietestMonth, null);
+	assert.equal(stats.emptyMonthCount, 0);
+	assert.deepEqual(stats.busiestMonth, { month: 1, bookCount: 1 });
+});
+
+test('wrapYears lists every year with a borrow, re-borrows included', () => {
+	const books = [book('Spans', 'A', [on(2024, 12), on(2026, 2)]), book('Plain', 'B', [on(2025, 5)], { borrowDates: undefined })];
+	assert.deepEqual(wrapYears(books), [2026, 2025, 2024]);
 });

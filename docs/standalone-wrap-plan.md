@@ -127,7 +127,7 @@ checked for AA contrast; no motion unless `prefers-reduced-motion: no-preference
 | 0 | **Scaffold**: new repo, SvelteKit + static adapter, tokens, README, LICENSE, test runner | `npm install && npm run dev` shows an empty app; `npm test` and `npm run check` pass |
 | 1 | **Import**: bring over schemas, parsers, merger, completion analyzer, validator | Unit tests parse a **synthetic** timeline and tags fixture (never a real export) into the expected `Book[]` |
 | 2 | **Stats** (done): `WrapStats` schema and `calculateWrap` | Tests cover an empty year, a single book, re-borrows, and missing durations |
-| 3 | **Import UI**: drop zone, year picker, opt-in Audible lookup with progress, error and empty states, short export guide | A real export loads end to end in the browser |
+| 3 | **Import UI** (built; real-export check pending): drop zone, year picker, opt-in Audible lookup with progress, error and empty states, short export guide | A real export loads end to end in the browser |
 | 4 | **Slides and export**: the five slides plus PNG download | Each slide downloads at the right size; keyboard-only and screen reader pass |
 | 5 | **Release**: README with screenshots, privacy note, `v1.0.0` tag | A fresh clone works following only the README |
 

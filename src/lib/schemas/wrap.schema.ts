@@ -82,8 +82,15 @@ export const WrapStatsSchema = z.object({
 	/** Month with the most books; null in an empty year */
 	busiestMonth: WrapMonthSchema.nullable(),
 	/**
-	 * Month with the fewest books among months with at least one; null unless
-	 * two or more months had books. Months with none are counted in `emptyMonthCount`.
+	 * Months of the year that are over (12 for a past year; 11 on December 9).
+	 * A month still in progress has its count in `months` but can't be the
+	 * quietest or count as empty, so slides can say "so far".
+	 */
+	completeMonthCount: z.number().int().min(0).max(12),
+	/**
+	 * Complete month with the fewest books among those with at least one; null
+	 * unless two or more complete months had books. Complete months with none
+	 * are counted in `emptyMonthCount`.
 	 */
 	quietestMonth: WrapMonthSchema.nullable(),
 	emptyMonthCount: z.number().int().min(0).max(12),

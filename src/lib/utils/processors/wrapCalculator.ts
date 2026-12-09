@@ -16,6 +16,29 @@ export interface WrapOptions {
 	 * narrators and genres; without it, the book's own fields are used.
 	 */
 	metadataFor?: (book: WrapInputBook) => AudiobookMetadata | null | undefined;
+	/**
+	 * When the wrap is made. In the wrap's own year, the current month and any
+	 * later ones aren't over, so they can't be the quietest or count as empty.
+	 * Omit to treat the year as complete.
+	 */
+	asOf?: Date;
+}
+
+/** Months of `year` that are over as of `asOf` (0–12) */
+export function completeMonthsOf(year: number, asOf?: Date): number {
+	if (!asOf || asOf.getFullYear() > year) return 12;
+	if (asOf.getFullYear() < year) return 0;
+	return asOf.getMonth();
+}
+
+/** Every year with at least one borrow, newest first */
+export function wrapYears(books: WrapInputBook[]): number[] {
+	const years = new Set(
+		books.flatMap((book) =>
+			(book.borrowDates?.length ? book.borrowDates : [book.checkoutDate]).map((date) => date.getFullYear())
+		)
+	);
+	return [...years].sort((a, b) => b - a);
 }
 
 const TOP_COUNT = 5;
@@ -148,15 +171,17 @@ export function calculateWrap(
 		bookCount: yearBooks.filter((book) => book.months.has(index)).length
 	}));
 	const active = months.filter((month) => month.bookCount > 0);
+	const completeMonthCount = completeMonthsOf(year, options.asOf);
+	const completeActive = active.filter((month) => month.month <= completeMonthCount);
 	// Earliest month wins ties: reduce keeps the first of equal counts
 	const busiestMonth = active.reduce<WrapMonth | null>(
 		(best, month) => (!best || month.bookCount > best.bookCount ? month : best),
 		null
 	);
 	const quietestMonth =
-		active.length < 2
+		completeActive.length < 2
 			? null
-			: active.reduce((best, month) => (month.bookCount < best.bookCount ? month : best));
+			: completeActive.reduce((best, month) => (month.bookCount < best.bookCount ? month : best));
 
 	return {
 		year,
@@ -174,8 +199,9 @@ export function calculateWrap(
 
 		months,
 		busiestMonth,
+		completeMonthCount,
 		quietestMonth,
-		emptyMonthCount: 12 - active.length,
+		emptyMonthCount: completeMonthCount - completeActive.length,
 
 		coverage: {
 			withRuntime: timed.length,
