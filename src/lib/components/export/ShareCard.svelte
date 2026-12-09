@@ -1,30 +1,25 @@
 <script lang="ts">
-	import type { ReadingStats } from '#lib/schemas/index.ts';
+	import type { WrapStats } from '#lib/schemas/index.ts';
 	import type { ExportFormat } from '#lib/utils/export/imageExporter.ts';
 
 	interface Props {
-		stats: ReadingStats;
+		stats: WrapStats;
 		format: ExportFormat;
 		/** Custom title */
 		title?: string;
-		/** Show achievements */
-		showAchievements?: boolean;
-		/** Max achievements to show */
-		maxAchievements?: number;
 	}
 
-	let {
-		stats,
-		format,
-		title,
-		showAchievements = true,
-		maxAchievements = 4
-	}: Props = $props();
+	let { stats, format, title }: Props = $props();
+
+	const monthName = (month: number) =>
+		new Date(2000, month - 1, 1).toLocaleString('en', { month: 'long' });
 
 	const displayTitle = $derived(title ?? `${stats.year} Year in Review`);
-	const { totalBooks, totalEbooks, totalAudiobooks, favoriteFormat } = $derived(stats.summary);
-	const topAuthor = $derived(stats.content.topAuthors[0]);
-	const topAchievements = $derived(stats.achievements.slice(0, maxAchievements));
+	const hoursListened = $derived(Math.round(stats.totalRuntimeMinutes / 60));
+	const topAuthor = $derived(stats.topAuthors[0]);
+	const topNarrator = $derived(stats.topNarrators[0]);
+	const topGenre = $derived(stats.topGenres[0]);
+	const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 	// Determine layout based on aspect ratio
 	const isVertical = $derived(format.height > format.width);
@@ -47,7 +42,7 @@
 		<!-- Header -->
 		<header class="card-header">
 			<div class="logo">
-				<span class="logo-icon">📚</span>
+				<span class="logo-icon" aria-hidden="true">🎧</span>
 				<span class="logo-text">Audy</span>
 			</div>
 			<h1 class="card-title">{displayTitle}</h1>
@@ -56,23 +51,21 @@
 		<!-- Main Stats -->
 		<section class="main-stats">
 			<div class="stat-hero">
-				<span class="stat-value">{totalBooks}</span>
+				<span class="stat-value">{stats.bookCount}</span>
 				<span class="stat-label">Books Borrowed</span>
 			</div>
 
 			<div class="stat-row">
-				{#if totalEbooks > 0}
+				{#if stats.loanCount > stats.bookCount}
 					<div class="stat-item">
-						<span class="stat-icon">📱</span>
-						<span class="stat-number">{totalEbooks}</span>
-						<span class="stat-name">Ebooks</span>
+						<span class="stat-number">{stats.loanCount}</span>
+						<span class="stat-name">Loans</span>
 					</div>
 				{/if}
-				{#if totalAudiobooks > 0}
+				{#if hoursListened > 0}
 					<div class="stat-item">
-						<span class="stat-icon">🎧</span>
-						<span class="stat-number">{totalAudiobooks}</span>
-						<span class="stat-name">Audiobooks</span>
+						<span class="stat-number">{hoursListened.toLocaleString()}</span>
+						<span class="stat-name">Hours of Audio</span>
 					</div>
 				{/if}
 			</div>
@@ -84,44 +77,34 @@
 				<div class="highlight">
 					<span class="highlight-label">Top Author</span>
 					<span class="highlight-value">{topAuthor.name}</span>
-					<span class="highlight-detail">{topAuthor.bookCount} books</span>
+					<span class="highlight-detail">{plural(topAuthor.bookCount, 'book')}</span>
 				</div>
 			{/if}
 
-			<div class="highlight">
-				<span class="highlight-label">Busiest Month</span>
-				<span class="highlight-value">{stats.temporal.busiestMonth}</span>
-			</div>
-
-			{#if stats.reading.totalPagesRead > 0}
+			{#if stats.busiestMonth}
 				<div class="highlight">
-					<span class="highlight-label">Pages Read</span>
-					<span class="highlight-value">{stats.reading.totalPagesRead.toLocaleString()}</span>
+					<span class="highlight-label">Busiest Month</span>
+					<span class="highlight-value">{monthName(stats.busiestMonth.month)}</span>
+					<span class="highlight-detail">{plural(stats.busiestMonth.bookCount, 'book')}</span>
 				</div>
 			{/if}
 
-			{#if stats.reading.totalHoursListened > 0}
+			{#if topNarrator}
 				<div class="highlight">
-					<span class="highlight-label">Hours Listened</span>
-					<span class="highlight-value">{Math.round(stats.reading.totalHoursListened)}</span>
+					<span class="highlight-label">Top Narrator</span>
+					<span class="highlight-value">{topNarrator.name}</span>
+					<span class="highlight-detail">{plural(topNarrator.bookCount, 'book')}</span>
+				</div>
+			{/if}
+
+			{#if topGenre}
+				<div class="highlight">
+					<span class="highlight-label">Top Genre</span>
+					<span class="highlight-value">{topGenre.name}</span>
+					<span class="highlight-detail">{plural(topGenre.bookCount, 'book')}</span>
 				</div>
 			{/if}
 		</section>
-
-		<!-- Achievements -->
-		{#if showAchievements && topAchievements.length > 0}
-			<section class="achievements">
-				<h3 class="section-title">Achievements</h3>
-				<div class="achievement-badges">
-					{#each topAchievements as achievement}
-						<div class="achievement-badge" class:legendary={achievement.rarity === 'legendary'}>
-							<span class="badge-icon">{achievement.icon}</span>
-							<span class="badge-title">{achievement.title}</span>
-						</div>
-					{/each}
-				</div>
-			</section>
-		{/if}
 
 		<!-- Footer -->
 		<footer class="card-footer">
@@ -237,10 +220,6 @@
 		gap: 0.25em;
 	}
 
-	.stat-icon {
-		font-size: 1.5em;
-	}
-
 	.stat-number {
 		font-size: 2em;
 		font-weight: 700;
@@ -292,51 +271,6 @@
 		opacity: 0.7;
 	}
 
-	/* Achievements */
-	.achievements {
-		margin: 1.5em 0;
-	}
-
-	.section-title {
-		font-size: 0.9em;
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
-		text-align: center;
-		opacity: 0.8;
-		margin-bottom: 1em;
-	}
-
-	.achievement-badges {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0.75em;
-	}
-
-	.achievement-badge {
-		display: flex;
-		align-items: center;
-		gap: 0.5em;
-		background: rgba(255, 255, 255, 0.2);
-		padding: 0.5em 1em;
-		border-radius: 2em;
-		font-size: 0.9em;
-	}
-
-	.achievement-badge.legendary {
-		background: linear-gradient(135deg, rgba(251, 191, 36, 0.4), rgba(245, 158, 11, 0.3));
-		border: 1px solid rgba(251, 191, 36, 0.5);
-	}
-
-	.badge-icon {
-		font-size: 1.2em;
-	}
-
-	.badge-title {
-		font-weight: 600;
-	}
-
-	/* Footer */
 	.card-footer {
 		display: flex;
 		justify-content: space-between;
@@ -400,10 +334,6 @@
 		flex-direction: column;
 		align-items: flex-start;
 		margin: 0;
-	}
-
-	.horizontal .achievements {
-		width: 100%;
 	}
 
 	.horizontal .card-footer {

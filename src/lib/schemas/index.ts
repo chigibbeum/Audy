@@ -44,30 +44,16 @@ export {
 	type MatchConfidence
 } from './audiobookMetadata.schema.ts';
 
-// Year stats schemas and types (to be reshaped into WrapStats in milestone 2)
+// Year-end wrap stats
 export {
-	AchievementRaritySchema,
-	AchievementSchema,
-	AuthorStatSchema,
-	ContentStatsSchema,
-	GenreStatSchema,
-	MonthlyDataSchema,
-	ReadingMetricsSchema,
-	ReadingStatsSchema,
-	SummaryStatsSchema,
-	TemporalStatsSchema,
-	WeekdayDataSchema,
-	parseReadingStats,
-	validateReadingStats,
-	type Achievement,
-	type AchievementRarity,
-	type AuthorStat,
-	type ContentStats,
-	type GenreStat,
-	type MonthlyData,
-	type ReadingMetrics,
-	type ReadingStats,
-	type SummaryStats,
-	type TemporalStats,
-	type WeekdayData
-} from './stats.schema.ts';
+	RankedNameSchema,
+	WrapBookSchema,
+	WrapCoverageSchema,
+	WrapMonthSchema,
+	WrapStatsSchema,
+	type RankedName,
+	type WrapBook,
+	type WrapCoverage,
+	type WrapMonth,
+	type WrapStats
+} from './wrap.schema.ts';

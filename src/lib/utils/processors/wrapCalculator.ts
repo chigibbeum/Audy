@@ -1,0 +1,186 @@
+import type {
+	AudiobookMetadata,
+	Book,
+	RankedName,
+	WrapBook,
+	WrapMonth,
+	WrapStats
+} from '#lib/schemas/index.ts';
+
+/** A parsed book; timeline parsers also list every borrow, oldest first */
+export type WrapInputBook = Book & { borrowDates?: Date[] };
+
+export interface WrapOptions {
+	/**
+	 * Looked-up Audible metadata for a book, if any. It supplies length,
+	 * narrators and genres; without it, the book's own fields are used.
+	 */
+	metadataFor?: (book: WrapInputBook) => AudiobookMetadata | null | undefined;
+}
+
+const TOP_COUNT = 5;
+const COVERS_PER_NAME = 4;
+
+/** Narrator credits that name no one in particular */
+const GENERIC_NARRATOR = /^(full cast|various( narrators)?|uncredited|anonymous|unknown)$/i;
+
+/** A book of the year, resolved against its metadata */
+interface YearBook {
+	firstBorrow: Date;
+	/** Months (0–11) with at least one borrow this year */
+	months: Set<number>;
+	loans: number;
+	author: string;
+	narrators: string[];
+	genres: string[];
+	view: WrapBook;
+}
+
+const byName = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
+
+/** Earlier first borrow, then title A–Z */
+const byFirstBorrow = (a: YearBook, b: YearBook) =>
+	a.firstBorrow.getTime() - b.firstBorrow.getTime() || byName(a.view.title, b.view.title);
+
+function borrowsIn(book: WrapInputBook, year: number): Date[] {
+	const dates = book.borrowDates?.length ? book.borrowDates : [book.checkoutDate];
+	return dates
+		.filter((date) => date.getFullYear() === year)
+		.sort((a, b) => a.getTime() - b.getTime());
+}
+
+/** Unique, trimmed, non-empty names, in first-seen order */
+function uniqueNames(names: Iterable<string>): string[] {
+	const seen = new Map<string, string>();
+	for (const raw of names) {
+		const name = raw.trim().replace(/\s+/g, ' ');
+		const key = name.toLowerCase();
+		if (name && !seen.has(key)) seen.set(key, name);
+	}
+	return [...seen.values()];
+}
+
+function resolve(book: WrapInputBook, borrows: Date[], options: WrapOptions): YearBook {
+	const meta = options.metadataFor?.(book) ?? null;
+
+	const runtimeMinutes = meta?.runtimeMinutes ?? book.durationMinutes ?? null;
+	const narrators = uniqueNames(meta?.narrators ?? book.narrators ?? []).filter(
+		(name) => !GENERIC_NARRATOR.test(name)
+	);
+	// Genres are Audible's top-level categories: the first step of each category path
+	const genres = uniqueNames(
+		meta ? meta.genres.map((path) => path[0] ?? '') : book.genre ? [book.genre] : []
+	);
+
+	return {
+		firstBorrow: borrows[0],
+		months: new Set(borrows.map((date) => date.getMonth())),
+		loans: borrows.length,
+		author: book.author.trim(),
+		narrators,
+		genres,
+		view: {
+			title: book.title,
+			author: book.author,
+			coverUrl: book.coverUrl ?? meta?.coverUrl ?? null,
+			coverColor: book.coverColor ?? null,
+			runtimeMinutes,
+			narrators
+		}
+	};
+}
+
+/**
+ * Ranks names by how many books they account for. Ties: higher count, then
+ * name A–Z. Covers come from the earliest-borrowed books.
+ */
+function rank(books: YearBook[], namesOf: (book: YearBook) => string[]): RankedName[] {
+	const groups = new Map<string, { name: string; books: YearBook[] }>();
+	for (const book of books) {
+		for (const name of namesOf(book)) {
+			const key = name.toLowerCase();
+			const group = groups.get(key) ?? { name, books: [] };
+			group.books.push(book);
+			groups.set(key, group);
+		}
+	}
+
+	return [...groups.values()]
+		.sort((a, b) => b.books.length - a.books.length || byName(a.name, b.name))
+		.slice(0, TOP_COUNT)
+		.map(({ name, books: grouped }) => ({
+			name,
+			bookCount: grouped.length,
+			covers: grouped.slice(0, COVERS_PER_NAME).map((book) => book.view)
+		}));
+}
+
+const KNOWN_AUTHOR = (author: string) => author !== '' && !/^unknown author$/i.test(author);
+
+/**
+ * Summarizes one year of borrowing for the wrap slides.
+ *
+ * See `WrapStatsSchema` for the counting rules. Dates are bucketed in the
+ * runtime's local time zone, matching the wall-clock times Libby shows.
+ *
+ * @param books - parsed books, any years; only borrows in `year` count
+ * @param year - calendar year to summarize
+ */
+export function calculateWrap(
+	books: WrapInputBook[],
+	year: number,
+	options: WrapOptions = {}
+): WrapStats {
+	const yearBooks = books
+		.flatMap((book) => {
+			const borrows = borrowsIn(book, year);
+			return borrows.length > 0 ? [resolve(book, borrows, options)] : [];
+		})
+		.sort(byFirstBorrow);
+
+	// Longest/shortest: ties go to the earlier-borrowed book (sort is stable)
+	const timed = yearBooks.filter((book) => book.view.runtimeMinutes !== null);
+	const byLength = [...timed].sort((a, b) => b.view.runtimeMinutes! - a.view.runtimeMinutes!);
+	const shortestFirst = [...timed].sort((a, b) => a.view.runtimeMinutes! - b.view.runtimeMinutes!);
+
+	const months: WrapMonth[] = Array.from({ length: 12 }, (_, index) => ({
+		month: index + 1,
+		bookCount: yearBooks.filter((book) => book.months.has(index)).length
+	}));
+	const active = months.filter((month) => month.bookCount > 0);
+	// Earliest month wins ties: reduce keeps the first of equal counts
+	const busiestMonth = active.reduce<WrapMonth | null>(
+		(best, month) => (!best || month.bookCount > best.bookCount ? month : best),
+		null
+	);
+	const quietestMonth =
+		active.length < 2
+			? null
+			: active.reduce((best, month) => (month.bookCount < best.bookCount ? month : best));
+
+	return {
+		year,
+		bookCount: yearBooks.length,
+		loanCount: yearBooks.reduce((sum, book) => sum + book.loans, 0),
+		totalRuntimeMinutes: timed.reduce((sum, book) => sum + book.view.runtimeMinutes!, 0),
+
+		topAuthors: rank(yearBooks, (book) => (KNOWN_AUTHOR(book.author) ? [book.author] : [])),
+		topGenres: rank(yearBooks, (book) => book.genres),
+		topNarrators: rank(yearBooks, (book) => book.narrators),
+
+		longestBook: byLength[0]?.view ?? null,
+		// Never the same book as the longest, even when lengths tie
+		shortestBook: shortestFirst.find((book) => book !== byLength[0])?.view ?? null,
+
+		months,
+		busiestMonth,
+		quietestMonth,
+		emptyMonthCount: 12 - active.length,
+
+		coverage: {
+			withRuntime: timed.length,
+			withNarrators: yearBooks.filter((book) => book.narrators.length > 0).length,
+			withGenres: yearBooks.filter((book) => book.genres.length > 0).length
+		}
+	};
+}

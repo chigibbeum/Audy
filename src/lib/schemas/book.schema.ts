@@ -97,6 +97,9 @@ export const BookSchema = z.object({
 	/** URL to cover image */
 	coverUrl: z.string().url().optional(),
 
+	/** Dominant cover color as #rrggbb (Libby JSON exports include it) */
+	coverColor: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+
 	/** Library the item was borrowed from */
 	library: z.string().optional(),
 

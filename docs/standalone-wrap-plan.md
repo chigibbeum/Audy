@@ -29,17 +29,18 @@ the import screen.
 | 3 | **XLSX support.** Muse uses `xlsx@0.18.5` from npm: the abandoned registry build, with known advisories (CVE-2023-30533, CVE-2024-22363). | Drop XLSX for v1. Libby exports are CSV. If needed later, use SheetJS's maintained distribution or another parser. |
 | 4 | **Layouts: static cards or slideshow** | Static cards first (simpler, and they're what people actually share). The dormant slideshow can come in v2. |
 | 5 | **License** (public repo) | MIT, unless you want otherwise. |
-| 6 | **Hosting later?** | Use `adapter-static` from day one. Local dev is unchanged, and GitHub Pages stays an option. |
+| 6 | **Hosting later?** | Started on `adapter-static`; switched to `adapter-node` so a local route can look up Audible metadata, which browsers can't reach. Plain static hosting is no longer an option. |
 
 ## Stack
 
-- SvelteKit + Svelte 5 (runes), TypeScript, `adapter-static`, SPA mode (`ssr = false`, `prerender = true`)
+- SvelteKit 3 + Svelte 5 (runes), TypeScript 6, `adapter-node`. Pages are prerendered browser-only shells
+  (`ssr = false`); `/api/audiobook-metadata` is the one server route.
+- Imports use the `#lib` subpath alias with explicit `.ts` extensions
 - Bespoke CSS with tokens in `src/app.css` (no Tailwind), the same token approach as Muse
 - `zod`, `papaparse`; PNG export via `html2canvas` (what the dormant code used) or a lighter DOM-to-image library,
   chosen in milestone 4
-- Tests: `node --test` with `tsx` (`node --import tsx --test`) so extensionless TS imports resolve, unlike Muse's
-  current setup
-- Node 20+ documented in the README and `engines`
+- Tests: `node --test` on Node's built-in TypeScript type stripping (no `tsx`)
+- Node 24+ documented in the README and `engines`
 
 ## Data flow
 
@@ -90,25 +91,33 @@ From the committed `src/lib/schemas/wrap.schema.ts` (Muse `b9dce17`), reuse thes
 
 ## `WrapStats` for Libby data
 
-Derived from the dormant `ReadingStats`, with these changes:
+Defined in `src/lib/schemas/wrap.schema.ts` and computed by `calculateWrap(books, year, { metadataFor })` in
+`src/lib/utils/processors/wrapCalculator.ts`. It replaced the dormant `ReadingStats` and its achievements.
 
-- **Remove** `books: Book[]`; `longestBook`/`shortestBook` become `WrapBook` highlights (title, author, cover, length).
-- **Rename** "borrowed" to what it is: `borrowed` (loans) is distinct from `finished` (estimated).
-- **Add** `finished` with a confidence split (`high`/`medium`/`low`), so layouts can say "about 24 books" honestly.
-- **Keep** totals by format, monthly and weekday breakdowns (fixed 12/7 entries), top authors/genres, longest streak.
-- **Drop** `diversityScore` and `estimatedReadingSpeed` (invented metrics that are hard to explain on a card).
+- **Totals**: distinct books, loans (re-borrows included), total known runtime.
+- **Top 5 authors, genres, narrators**: each counts distinct books, with up to 4 covers for slide art. Genres are
+  Audible's top-level categories, and a book counts once per category. Generic credits ("Full Cast",
+  "Various") are not narrators.
+- **Longest and shortest book**: `WrapBook` highlights (title, author, cover, cover color, runtime, narrators), from
+  books with a known length only, and never the same book.
+- **Months**: 12 fixed entries of distinct books borrowed; the busiest month, and the quietest month among months
+  with at least one book (`emptyMonthCount` covers the rest).
+- **Coverage**: how many books have a runtime, narrators and genres, so slides don't overclaim.
+- Ties break deterministically (count, then A–Z; earlier borrow; earlier month). Months use local time.
 
-## Layouts (v1)
+Length, narrators and genres come from Audible through the local lookup route; without it, those slides are empty.
 
-Each layout is a component taking `WrapStats` and rendering at a fixed pixel size, scaled to fit on screen.
+## Slides (v1)
 
-1. **The year in one number**: total borrowed, total finished (estimated), hours listened.
-2. **Top authors**: top 5 with counts.
-3. **Your months**: 12-bar chart of borrows/finishes; busiest month called out.
-4. **Format split**: ebooks vs audiobooks (vs magazines), pages read and hours listened.
-5. **Longest and shortest**: two book highlights with covers.
+Each slide is a component taking `WrapStats` and rendering at a fixed pixel size, scaled to fit on screen.
 
-Requirements: each layout has a text alternative (stats as a list) for screen readers; colors from tokens and
+1. **Top 5 authors**
+2. **Top 5 genres**
+3. **Top 5 narrators**
+4. **Longest and shortest book**: two highlights with covers
+5. **Busiest and quietest month**: a 12-bar chart with both called out
+
+Requirements: each slide has a text alternative (stats as a list) for screen readers; colors from tokens and
 checked for AA contrast; no motion unless `prefers-reduced-motion: no-preference`.
 
 ## Milestones
@@ -117,9 +126,9 @@ checked for AA contrast; no motion unless `prefers-reduced-motion: no-preference
 |---|---|---|
 | 0 | **Scaffold**: new repo, SvelteKit + static adapter, tokens, README, LICENSE, test runner | `npm install && npm run dev` shows an empty app; `npm test` and `npm run check` pass |
 | 1 | **Import**: bring over schemas, parsers, merger, completion analyzer, validator | Unit tests parse a **synthetic** timeline and tags fixture (never a real export) into the expected `Book[]` |
-| 2 | **Stats**: `WrapStats` schema and `calculateWrap` | Tests cover an empty year, a single book, re-borrows, and missing durations/pages |
-| 3 | **Import UI**: drop zone, year picker, error and empty states, short export guide | A real export loads end to end in the browser |
-| 4 | **Layouts and export**: the five layouts plus PNG download | Each layout downloads at the right size; keyboard-only and screen reader pass |
+| 2 | **Stats** (done): `WrapStats` schema and `calculateWrap` | Tests cover an empty year, a single book, re-borrows, and missing durations |
+| 3 | **Import UI**: drop zone, year picker, opt-in Audible lookup with progress, error and empty states, short export guide | A real export loads end to end in the browser |
+| 4 | **Slides and export**: the five slides plus PNG download | Each slide downloads at the right size; keyboard-only and screen reader pass |
 | 5 | **Release**: README with screenshots, privacy note, `v1.0.0` tag | A fresh clone works following only the README |
 
 Milestones 1–2 are mostly copying and testing; 4 is the largest.

@@ -135,6 +135,7 @@ export function parseLibbyTimelineJson(content: string): TimelineParseResult {
 			publisher: entry.publisher || undefined,
 			isbn: entry.isbn || undefined,
 			coverUrl: entry.cover?.url || undefined,
+			coverColor: /^#[0-9a-f]{6}$/i.test(entry.cover?.color ?? '') ? entry.cover?.color : undefined,
 			library: entry.library?.text || undefined
 		});
 

@@ -15,6 +15,8 @@ import test from 'node:test';
 
 import { parseLibbyTimelineJson } from '#lib/utils/parsers/libbyJsonParser.ts';
 import { parseTimelineExport } from '#lib/utils/parsers/timelineParser.ts';
+import { WrapStatsSchema } from '#lib/schemas/index.ts';
+import { calculateWrap } from '#lib/utils/processors/wrapCalculator.ts';
 
 const jsonPath = process.env.AUDY_LIBBY_JSON;
 const csvPath = process.env.AUDY_LIBBY_CSV;
@@ -48,4 +50,22 @@ test('real CSV and JSON exports describe the same loans', { skip: skipBoth }, ()
 
 	const titles = (books: { title: string }[]) => [...new Set(books.map((book) => book.title))].sort();
 	assert.deepEqual(titles(fromCsv.books), titles(fromJson.books));
+});
+
+test('real JSON export produces a valid wrap for every year it covers', { skip: skipJson }, () => {
+	const { books } = parseLibbyTimelineJson(readFileSync(jsonPath!, 'utf8'));
+	const years = [...new Set(books.flatMap((book) => book.borrowDates.map((date) => date.getFullYear())))];
+	assert.ok(years.length > 0);
+
+	let booksAcrossYears = 0;
+	for (const year of years) {
+		const stats = WrapStatsSchema.parse(calculateWrap(books, year));
+		booksAcrossYears += stats.bookCount;
+		assert.ok(stats.topAuthors.length > 0, 'every active year has a top author');
+		assert.ok(stats.busiestMonth, 'every active year has a busiest month');
+		// No metadata looked up here: length, narrator and genre slides stay empty
+		assert.equal(stats.coverage.withRuntime, 0);
+		assert.equal(stats.longestBook, null);
+	}
+	assert.ok(booksAcrossYears >= books.length, 'every book lands in at least one year');
 });
