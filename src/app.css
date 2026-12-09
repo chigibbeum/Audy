@@ -103,6 +103,17 @@
 	--color-border: #e4dccb;
 	--color-focus: var(--color-primary-700);
 
+	/* Wrap slides: light text on deep maroon, teal highlight */
+	--slide-bg: var(--color-primary-950);
+	--slide-fg: var(--color-libby-cream);
+	--slide-muted: var(--color-primary-200);
+	--slide-accent: var(--color-secondary-300);
+	--slide-bar: var(--color-primary-400);
+	--slide-cover: var(--color-primary-900);
+	/* Comma syntax: html2canvas, which draws the PNGs, misreads "rgb(r g b / a)" */
+	--slide-glow: rgba(255, 255, 255, 0.08);
+	--slide-shadow: rgba(0, 0, 0, 0.35);
+
 	/* Fonts */
 	--font-display: 'Merriweather', serif;
 	--font-body: 'Inter', system-ui, -apple-system, sans-serif;

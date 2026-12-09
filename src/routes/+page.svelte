@@ -2,6 +2,7 @@
 	import ImportSummary from '#lib/components/import/ImportSummary.svelte';
 	import MetadataLookup from '#lib/components/import/MetadataLookup.svelte';
 	import WrapSummary from '#lib/components/import/WrapSummary.svelte';
+	import SlideDeck from '#lib/components/slides/SlideDeck.svelte';
 	import FileUpload from '#lib/components/upload/FileUpload.svelte';
 	import {
 		lookupScope,
@@ -73,13 +74,18 @@
 		</div>
 
 		{#if $wrapStats}
-			<div class="card">
-				{#if $wrapStats.bookCount > 0}
+			{#if $wrapStats.bookCount > 0}
+				<div class="card">
+					<SlideDeck stats={$wrapStats} />
+				</div>
+				<div class="card">
 					<WrapSummary stats={$wrapStats} />
-				{:else}
+				</div>
+			{:else}
+				<div class="card">
 					<p>No books were borrowed in {$wrapStats.year}. Pick another year.</p>
-				{/if}
-			</div>
+				</div>
+			{/if}
 		{/if}
 	{/if}
 </main>

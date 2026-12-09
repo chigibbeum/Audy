@@ -80,9 +80,9 @@ From `dormant/wrapped/src/` (see `docs/wrapped-restoration-audit.md` for the per
 |---|---|---|
 | `lib/schemas/stats.schema.ts` | **Yes, as the base** | Becomes `WrapStats` (below). Fits Libby data, unlike Muse's tracker-based `wrap.schema.ts`. |
 | `lib/utils/processors/statsCalculator.ts` | **Yes** | Rename to `calculateWrap`; match the new schema; use completion analysis rather than raw borrow counts. |
-| `lib/components/charts/*` | **Yes** | Clean already; replace hex fallbacks with tokens. Remove the barrel `index.ts`. |
+| `lib/components/charts/*` | **Removed** (milestone 4) | Copied, then deleted unused: the month slides draw their own bars. |
 | `lib/components/slides/*` | **Mine for parts** | Visual patterns for the layouts; not the slideshow wrapper. |
-| `lib/components/export/ShareCard.svelte`, `lib/utils/export/imageExporter.ts` | **Yes** | PNG export. Hex gradient → tokens. |
+| `lib/components/export/ShareCard.svelte`, `lib/utils/export/imageExporter.ts` | **Exporter only** | `imageExporter` makes the PNGs; `ShareCard` was replaced by the slides in milestone 4. |
 | `lib/stores/period.ts` | **Partly** | Year helpers only. |
 | Achievements, navigation, swipe, PDF, share-link routes | **No** (v1) | v2 at the earliest. |
 
@@ -128,7 +128,7 @@ checked for AA contrast; no motion unless `prefers-reduced-motion: no-preference
 | 1 | **Import**: bring over schemas, parsers, merger, completion analyzer, validator | Unit tests parse a **synthetic** timeline and tags fixture (never a real export) into the expected `Book[]` |
 | 2 | **Stats** (done): `WrapStats` schema and `calculateWrap` | Tests cover an empty year, a single book, re-borrows, and missing durations |
 | 3 | **Import UI** (built; real-export check pending): drop zone, year picker, opt-in Audible lookup with progress, error and empty states, short export guide | A real export loads end to end in the browser |
-| 4 | **Slides and export**: the five slides plus PNG download | Each slide downloads at the right size; keyboard-only and screen reader pass |
+| 4 | **Slides and export** (built): six slides (busiest and quietest month are separate) plus PNG download, story or square | Each slide downloads at the right size; keyboard-only and screen reader pass |
 | 5 | **Release**: README with screenshots, privacy note, `v1.0.0` tag | A fresh clone works following only the README |
 
 Milestones 1–2 are mostly copying and testing; 4 is the largest.

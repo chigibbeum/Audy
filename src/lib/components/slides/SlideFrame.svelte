@@ -1,0 +1,61 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	interface Props {
+		/** Slide size in pixels: what the PNG will be */
+		width: number;
+		height: number;
+		/** Tallest the preview may be on screen, in CSS pixels */
+		maxPreviewHeight: number;
+		/** Everything the slide shows, read by screen readers instead of the slide's parts */
+		description: string;
+		/** The fixed-size element, for exporting */
+		root?: HTMLElement;
+		children: Snippet;
+	}
+
+	let { width, height, maxPreviewHeight, description, root = $bindable(), children }: Props = $props();
+
+	let available = $state(0);
+	const scale = $derived(
+		available > 0 ? Math.min(1, available / width, maxPreviewHeight / height) : 0
+	);
+</script>
+
+<!--
+	The slide is laid out at its real pixel size and scaled down to fit. The
+	exporter clears the transform on [data-export-root], so the PNG is full size.
+-->
+<div class="viewport" bind:clientWidth={available} style:height="{height * scale}px">
+	<div
+		class="slide"
+		data-export-root
+		bind:this={root}
+		role="img"
+		aria-label={description}
+		style:width="{width}px"
+		style:height="{height}px"
+		style:transform="scale({scale})"
+		style:visibility={scale > 0 ? 'visible' : 'hidden'}
+	>
+		{@render children()}
+	</div>
+</div>
+
+<style>
+	.viewport {
+		position: relative;
+		width: 100%;
+		overflow: hidden;
+		display: flex;
+		justify-content: center;
+	}
+
+	.slide {
+		flex: none;
+		transform-origin: top center;
+		background: var(--slide-bg);
+		color: var(--slide-fg);
+		overflow: hidden;
+	}
+</style>
