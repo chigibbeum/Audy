@@ -1,12 +1,12 @@
-import adapter from '@sveltejs/adapter-static';
+import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
 	plugins: [
 		sveltekit({
-			// Fully static output: everything runs in the browser, so the build can be
-			// served from any static host (or just `npm run dev` locally).
+			// Node output: pages run in the browser; a small server route looks up
+			// audiobook metadata on Audible, which blocks direct browser requests.
 			adapter: adapter()
 		})
 	],

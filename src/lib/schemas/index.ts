@@ -29,6 +29,21 @@ export {
 	type LibbyTimelineExport
 } from './libbyTimeline.schema.ts';
 
+// Audiobook metadata lookup (length, narrators, genres)
+export {
+	AudibleProductSchema,
+	AudibleSearchResponseSchema,
+	AudiobookLookupQuerySchema,
+	AudiobookLookupResultSchema,
+	AudiobookMetadataSchema,
+	MatchConfidenceSchema,
+	type AudibleProduct,
+	type AudiobookLookupQuery,
+	type AudiobookLookupResult,
+	type AudiobookMetadata,
+	type MatchConfidence
+} from './audiobookMetadata.schema.ts';
+
 // Year stats schemas and types (to be reshaped into WrapStats in milestone 2)
 export {
 	AchievementRaritySchema,
