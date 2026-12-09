@@ -66,6 +66,8 @@
 
 	async function exportCurrent() {
 		if (!root || !current) return;
+		// Fonts and covers must be in place, or the PNG falls back to system fonts and blank tiles
+		await document.fonts.ready;
 		await imagesSettled(root);
 		await exportAndDownload(root, {
 			width: dimensions.width,

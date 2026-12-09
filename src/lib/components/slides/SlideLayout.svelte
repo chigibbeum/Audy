@@ -42,8 +42,8 @@
 	}
 
 	.eyebrow {
-		margin: 0 0 20px;
-		font-size: 30px;
+		margin: 0 0 24px;
+		font-size: 34px;
 		font-weight: 600;
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
@@ -53,7 +53,7 @@
 	h2 {
 		margin: 0;
 		font-family: var(--font-display);
-		font-size: 88px;
+		font-size: 100px;
 		line-height: 1.05;
 		color: var(--slide-fg);
 	}
@@ -71,7 +71,7 @@
 	}
 
 	footer {
-		font-size: 28px;
+		font-size: 30px;
 		color: var(--slide-muted);
 	}
 

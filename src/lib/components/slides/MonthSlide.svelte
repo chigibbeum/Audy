@@ -11,7 +11,7 @@
 	let { slide, size }: Props = $props();
 
 	const max = $derived(Math.max(1, ...slide.months.map((month) => month.bookCount)));
-	const chartHeight = $derived(size === 'story' ? 560 : 300);
+	const chartHeight = $derived(size === 'story' ? 680 : 300);
 	const caption = $derived(
 		slide.id === 'busiest'
 			? `You borrowed the most in ${monthName(slide.highlight.month)}.`
@@ -53,7 +53,7 @@
 	.content {
 		display: flex;
 		flex-direction: column;
-		gap: 80px;
+		gap: 112px;
 	}
 
 	.content.square {
@@ -66,7 +66,8 @@
 
 	.month {
 		font-family: var(--font-display);
-		font-size: 150px;
+		/* Sized so "September", the longest name, fits the slide's width */
+		font-size: 140px;
 		font-weight: 700;
 		line-height: 1;
 		color: var(--slide-accent);
@@ -78,7 +79,7 @@
 
 	.count {
 		margin-top: 16px;
-		font-size: 56px;
+		font-size: 64px;
 		font-weight: 600;
 	}
 
@@ -88,7 +89,7 @@
 
 	.caption {
 		margin-top: 16px;
-		font-size: 36px;
+		font-size: 40px;
 		color: var(--slide-muted);
 	}
 

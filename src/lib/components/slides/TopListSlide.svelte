@@ -13,7 +13,7 @@
 
 	/** One cover per ranked name: the first book borrowed for each */
 	const covers = $derived(slide.items.flatMap((item) => item.covers.slice(0, 1)));
-	const coverSize = $derived(size === 'story' ? 168 : 120);
+	const coverSize = $derived(size === 'story' ? 184 : 120);
 </script>
 
 <SlideLayout title={slide.title} year={slide.year} {size}>
@@ -42,7 +42,7 @@
 	.content {
 		display: flex;
 		flex-direction: column;
-		gap: 88px;
+		gap: 120px;
 	}
 
 	.content.square {
@@ -65,7 +65,7 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 36px;
+		gap: 48px;
 	}
 
 	.square ol {
@@ -74,10 +74,10 @@
 
 	li {
 		display: grid;
-		grid-template-columns: 72px 1fr auto;
+		grid-template-columns: 84px 1fr auto;
 		align-items: baseline;
-		gap: 24px;
-		font-size: 48px;
+		gap: 28px;
+		font-size: 58px;
 		line-height: 1.15;
 	}
 
@@ -110,7 +110,7 @@
 	}
 
 	li.first {
-		font-size: 64px;
+		font-size: 80px;
 	}
 
 	.square li.first {

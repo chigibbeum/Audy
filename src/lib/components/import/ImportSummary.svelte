@@ -115,7 +115,7 @@
 		font: inherit;
 		font-weight: 400;
 		padding: 0.375rem 0.75rem;
-		border: 1px solid var(--color-border);
+		border: 1px solid var(--color-control-border);
 		border-radius: 0.375rem;
 		background: var(--color-surface);
 		color: var(--color-ink);

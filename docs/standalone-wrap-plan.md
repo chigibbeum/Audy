@@ -1,5 +1,9 @@
 # Plan: Standalone Year-End Wrap Tool
 
+> **Planning record.** Written before the build and updated as milestones landed. Some files listed under
+> "What to bring over" were later deleted as unused (the tags parser, data merger, completion analyzer,
+> column detector and data-quality module), as were `reference/` and the Muse audit docs; git history has them.
+
 Draft, 2026-12-08. A small local app: clone the repo, `npm install && npm run dev`, drop in a Libby export, get
 shareable "wrap" images of your year. Built from parts of Muse, without Muse's auth, database or library tracker.
 

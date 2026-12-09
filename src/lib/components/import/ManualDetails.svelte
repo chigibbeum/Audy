@@ -265,7 +265,7 @@
 		font: inherit;
 		min-width: 0;
 		padding: 0.5rem 0.625rem;
-		border: 1px solid var(--color-ink-soft);
+		border: 1px solid var(--color-control-border);
 		border-radius: 0.375rem;
 		background: var(--color-surface);
 		color: var(--color-ink);

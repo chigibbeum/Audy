@@ -101,6 +101,8 @@
 	--color-error-700: #b91c1c;
 	--color-surface: #fffdf7;
 	--color-border: #e4dccb;
+	/* Form control outlines need 3:1 against the surface; ink-soft is 6.3:1 */
+	--color-control-border: var(--color-ink-soft);
 	--color-focus: var(--color-primary-700);
 
 	/* Wrap slides: light text on deep maroon, teal highlight */
@@ -116,7 +118,7 @@
 
 	/* Fonts */
 	--font-display: 'Merriweather', serif;
-	--font-body: 'Inter', system-ui, -apple-system, sans-serif;
+	--font-body: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 /* Base styles */

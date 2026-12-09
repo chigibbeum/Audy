@@ -18,7 +18,7 @@
 			...(slide.shortest ? [{ label: 'Shortest', book: slide.shortest }] : [])
 		] satisfies { label: string; book: WrapBook }[]
 	);
-	const coverSize = $derived(size === 'story' ? 380 : 300);
+	const coverSize = $derived(size === 'story' ? 360 : 300);
 </script>
 
 <SlideLayout title={slide.title} year={slide.year} {size}>
@@ -41,7 +41,7 @@
 	.entries {
 		display: flex;
 		flex-direction: column;
-		gap: 96px;
+		gap: 120px;
 	}
 
 	.entries.square {
@@ -72,7 +72,7 @@
 	}
 
 	.label {
-		font-size: 30px;
+		font-size: 34px;
 		font-weight: 600;
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
@@ -82,9 +82,10 @@
 	.runtime {
 		margin: 8px 0 20px;
 		font-family: var(--font-display);
-		font-size: 80px;
+		font-size: 76px;
 		font-weight: 700;
 		line-height: 1;
+		white-space: nowrap;
 	}
 
 	.square .runtime {
@@ -93,7 +94,7 @@
 	}
 
 	.title {
-		font-size: 40px;
+		font-size: 48px;
 		font-weight: 600;
 		line-height: 1.2;
 		overflow: hidden;
@@ -114,7 +115,7 @@
 
 	.author {
 		margin-top: 8px;
-		font-size: 32px;
+		font-size: 36px;
 		color: var(--slide-muted);
 	}
 

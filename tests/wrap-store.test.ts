@@ -206,6 +206,37 @@ test('details filled in by hand count in the wrap, survive a new import, and can
 	assert.equal(storage.items.size, 0, 'nothing left in storage');
 });
 
+test('on a later visit, books filled in by hand are listed but never sent to Audible again', async () => {
+	const storage = memoryStorage();
+	const first = setup(stubNoMatchRoute().fetchFn, storage);
+	await first.store.importFile(exportFile());
+	await first.store.startLookup();
+	const [book] = get(first.unmatched);
+	assert.equal(first.store.fillByHand(book.key, book.book, { hours: '9', minutes: '0', narrators: '', genre: '' }), null);
+
+	const titles: string[] = [];
+	const later = setup(
+		(async (input: string | URL | Request) => {
+			titles.push(new URL(String(input), 'http://localhost').searchParams.get('title') ?? '');
+			return Response.json({ match: null });
+		}) as typeof fetch,
+		storage
+	);
+	await later.store.importFile(exportFile());
+
+	assert.deepEqual(
+		get(later.unmatched).map((item) => item.key),
+		[book.key],
+		'listed before any lookup, so its details can be changed or removed'
+	);
+	const scope = get(deriveLookupScope(later.store));
+	assert.equal(scope.resolved, 1, 'counts as resolved');
+
+	await later.store.startLookup();
+	assert.ok(!titles.includes(book.book.title), 'its title is not sent');
+	assert.equal(titles.length, scope.candidates - 1);
+});
+
 test('details from an Audible link send only the ASIN', async () => {
 	const { fetchFn, asins } = stubNoMatchRoute();
 	const { store, unmatched } = setup(fetchFn);

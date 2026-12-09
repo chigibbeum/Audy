@@ -192,7 +192,8 @@ export function createWrapStore(options: WrapStoreOptions = {}) {
 				fetchFn,
 				signal: run.signal,
 				retryDelayMs: options.retryDelayMs,
-				skip: new Set(state.lookup.results.keys()),
+				// Books already looked up, or filled in by hand, aren't sent again
+				skip: new Set([...state.lookup.results.keys(), ...state.manual.keys()]),
 				// After a stop, reset or new import, late answers must not touch the state
 				onResult: (key, match) => {
 					if (run.signal.aborted) return;
@@ -301,14 +302,19 @@ export interface UnmatchedBook {
 	manual: AudiobookMetadata | null;
 }
 
-/** The selected year's audiobooks that were looked up and had no Audible match */
+/**
+ * The selected year's audiobooks that Audible didn't match, plus any with
+ * details filled in by hand (those aren't looked up again, but stay listed so
+ * their details can be changed or removed)
+ */
 export function deriveUnmatchedBooks(wrap: WrapStore) {
 	return derived(wrap, ($s): UnmatchedBook[] => {
 		if ($s.year === null) return [];
 		const unmatched = new Map<string, UnmatchedBook>();
 		for (const book of booksIn($s.books, $s.year)) {
 			const key = lookupKey(book);
-			if (!needsLookup(book) || unmatched.has(key) || $s.lookup.results.get(key) !== null) continue;
+			const notFound = $s.lookup.results.get(key) === null;
+			if (!needsLookup(book) || unmatched.has(key) || !(notFound || $s.manual.has(key))) continue;
 			unmatched.set(key, { key, book, manual: $s.manual.get(key) ?? null });
 		}
 		return [...unmatched.values()];
@@ -325,7 +331,7 @@ export function deriveLookupScope(wrap: WrapStore) {
 	return derived(wrap, ($s): LookupScope => {
 		if ($s.year === null) return { candidates: 0, resolved: 0 };
 		const keys = new Set(booksIn($s.books, $s.year).filter(needsLookup).map(lookupKey));
-		const resolved = [...keys].filter((key) => $s.lookup.results.has(key)).length;
+		const resolved = [...keys].filter((key) => $s.lookup.results.has(key) || $s.manual.has(key)).length;
 		return { candidates: keys.size, resolved };
 	});
 }
