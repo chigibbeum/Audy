@@ -45,7 +45,7 @@ const TOP_COUNT = 5;
 const COVERS_PER_NAME = 4;
 
 /** Narrator credits that name no one in particular */
-const GENERIC_NARRATOR = /^(full cast|various( narrators)?|uncredited|anonymous|unknown)$/i;
+const GENERIC_NARRATOR = /^(full cast( full cast)?|various( narrators)?|uncredited|anonymous|unknown)$/i;
 
 /** A book of the year, resolved against its metadata */
 interface YearBook {

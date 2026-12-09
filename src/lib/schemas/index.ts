@@ -31,12 +31,15 @@ export {
 
 // Audiobook metadata lookup (length, narrators, genres)
 export {
+	AsinLookupQuerySchema,
+	AudibleProductResponseSchema,
 	AudibleProductSchema,
 	AudibleSearchResponseSchema,
 	AudiobookLookupQuerySchema,
 	AudiobookLookupResultSchema,
 	AudiobookMetadataSchema,
 	MatchConfidenceSchema,
+	type AsinLookupQuery,
 	type AudibleProduct,
 	type AudiobookLookupQuery,
 	type AudiobookLookupResult,

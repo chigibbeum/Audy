@@ -26,11 +26,57 @@ function simplify(value: string): string {
 }
 
 /**
- * Comparable form of a title: drops a subtitle (after ":" or " - "), a
- * trailing parenthetical such as a series name, and a leading article.
+ * "Part 1 of 2", "(1 of 2)", "[1 of 2]": one book split into several
+ * downloads. Libby writes "Title, Part 1 of 2"; Audible writes
+ * "Title (Part 1 of 2)" or "Title (1 of 2) [Dramatized Adaptation]".
+ */
+const PART_MARKER = /[,:]?\s*(?:\(|\[)?\s*(?:part\s+(\d+)(?:\s+of\s+\d+)?|(\d+)\s+of\s+\d+)\s*(?:\)|\])?/i;
+
+/**
+ * "Volume 3", "Vol. 3", "Vol 3": a numbered installment. Libby writes
+ * "Title, Volume 3"; Audible writes "Title: Vol. 3" or "Title Vol. 3".
+ */
+const VOLUME_MARKER = /[,:]?\s*\b(?:volume|vol\.?)\s*(\d+)\b/i;
+
+/** A title split into its name and any part or volume number */
+export interface TitleParts {
+	/** The title without part or volume markers, in its original spelling */
+	name: string;
+	part: number | null;
+	volume: number | null;
+}
+
+/**
+ * Splits a part number ("Part 1 of 2") and a volume number ("Vol. 3") off a
+ * title, so "Morning Star, Part 1 of 2" and "Morning Star (Part 1 of 2)"
+ * compare by name and part rather than by raw text.
+ */
+export function parseTitle(title: string): TitleParts {
+	let name = title;
+	let part: number | null = null;
+	let volume: number | null = null;
+
+	const partMatch = PART_MARKER.exec(name);
+	if (partMatch) {
+		part = Number(partMatch[1] ?? partMatch[2]);
+		name = name.replace(partMatch[0], ' ');
+	}
+	const volumeMatch = VOLUME_MARKER.exec(name);
+	if (volumeMatch) {
+		volume = Number(volumeMatch[1]);
+		name = name.replace(volumeMatch[0], ' ');
+	}
+
+	return { name: name.replace(/\s+/g, ' ').replace(/\s+([,:])/g, '$1').replace(/[\s,:]+$/, '').trim(), part, volume };
+}
+
+/**
+ * Comparable form of a title's name: drops part and volume markers, a
+ * subtitle (after ":" or " - "), a trailing parenthetical or bracket such as
+ * a series name or "[Dramatized Adaptation]", and a leading article.
  */
 export function normalizeTitle(title: string): string {
-	const main = title.split(/:|\s[-–—]\s|\(/)[0];
+	const main = parseTitle(title).name.split(/:|\s[-–—]\s|\(|\[/)[0];
 	return simplify(main).replace(/^(the|a|an) /, '');
 }
 
@@ -72,11 +118,15 @@ export function normalizePublisher(publisher: string): string {
 /**
  * True when two titles name the same book. Subtitles are already dropped by
  * `normalizeTitle`; the rest must match exactly, so "The Hobbit Companion"
- * is not mistaken for "The Hobbit".
+ * is not mistaken for "The Hobbit". Part and volume numbers must agree too,
+ * so "Vol. 3" never stands in for "Volume 1".
  */
 export function titlesMatch(a: string, b: string): boolean {
 	const x = normalizeTitle(a);
-	return x !== '' && x === normalizeTitle(b);
+	if (x === '' || x !== normalizeTitle(b)) return false;
+	const pa = parseTitle(a);
+	const pb = parseTitle(b);
+	return pa.part === pb.part && pa.volume === pb.volume;
 }
 
 /** Author names on a product, without contributors listed with a role (e.g. "— Translator") */

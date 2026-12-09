@@ -40,8 +40,8 @@ function stubRoute() {
 	return { fetchFn, titles };
 }
 
-function setup(fetchFn?: typeof fetch) {
-	const store = createWrapStore({ fetchFn, retryDelayMs: 0, now: () => new Date(2030, 0, 1) });
+function setup(fetchFn?: typeof fetch, storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null = null) {
+	const store = createWrapStore({ fetchFn, retryDelayMs: 0, now: () => new Date(2030, 0, 1), storage });
 	return {
 		store,
 		stats: deriveWrapStats(store),
@@ -116,6 +116,7 @@ test('stopping keeps results so far; reset clears everything', async () => {
 	let calls = 0;
 	const stoppable = createWrapStore({
 		retryDelayMs: 0,
+		storage: null,
 		fetchFn: (async (input: string | URL | Request) => {
 			calls += 1;
 			// Requests 1–3 start together; stop when the fourth goes out, after the first has landed
@@ -136,4 +137,91 @@ test('stopping keeps results so far; reset clears everything', async () => {
 	assert.equal(get(stoppable).status, 'empty');
 	assert.equal(get(stoppable).lookup.results.size, 0);
 	assert.equal(get(store).status, 'empty', 'stores are independent');
+});
+
+/** In-memory stand-in for localStorage */
+function memoryStorage() {
+	const items = new Map<string, string>();
+	return {
+		items,
+		getItem: (key: string) => items.get(key) ?? null,
+		setItem: (key: string, value: string) => void items.set(key, value),
+		removeItem: (key: string) => void items.delete(key)
+	};
+}
+
+/** Route stand-in: title searches find nothing; ASIN B07CMGS56M is a known product */
+function stubNoMatchRoute() {
+	const asins: string[] = [];
+	const fetchFn = (async (input: string | URL | Request) => {
+		const params = new URL(String(input), 'http://localhost').searchParams;
+		const asin = params.get('asin');
+		if (asin) {
+			asins.push(asin);
+			return Response.json({ match: asin === 'B07CMGS56M' ? { ...metadata('From Audible', 823), asin } : null });
+		}
+		return Response.json({ match: null });
+	}) as typeof fetch;
+	return { fetchFn, asins };
+}
+
+test('details filled in by hand count in the wrap, survive a new import, and can be removed', async () => {
+	const storage = memoryStorage();
+	const { fetchFn } = stubNoMatchRoute();
+	const { store, stats, unmatched } = setup(fetchFn, storage);
+	await store.importFile(exportFile());
+	await store.startLookup();
+
+	const [first] = get(unmatched);
+	assert.ok(first, 'every book is unmatched');
+	assert.equal(first.manual, null);
+	const before = get(stats)!.coverage.withRuntime;
+
+	assert.match(
+		store.fillByHand(first.key, first.book, { hours: '', minutes: '', narrators: ' ', genre: '' }) ?? '',
+		/at least/,
+		'an empty form is refused'
+	);
+	assert.match(store.fillByHand(first.key, first.book, { hours: '1', minutes: '75', narrators: '', genre: '' }) ?? '', /Minutes/);
+
+	assert.equal(store.fillByHand(first.key, first.book, { hours: '13', minutes: '42', narrators: 'Ann Reader, Bo Voice', genre: 'Fiction' }), null);
+
+	const filled = get(unmatched).find((item) => item.key === first.key)!;
+	assert.equal(filled.manual?.runtimeMinutes, 13 * 60 + 42);
+	assert.deepEqual(filled.manual?.narrators, ['Ann Reader', 'Bo Voice']);
+	assert.equal(filled.manual?.confidence, 'manual');
+	assert.equal(get(stats)!.coverage.withRuntime, before + 1, 'the length now counts');
+	assert.ok(storage.items.size === 1, 'saved to storage');
+
+	// A later visit: a new store reads the saved details back
+	const later = setup(fetchFn, storage);
+	await later.store.importFile(exportFile());
+	assert.equal(get(later.store).manual.get(first.key)?.runtimeMinutes, 13 * 60 + 42);
+	later.store.reset();
+	assert.equal(get(later.store).manual.size, 1, 'starting over keeps details you typed');
+
+	store.clearManual(first.key);
+	assert.equal(get(unmatched).find((item) => item.key === first.key)?.manual, null);
+	assert.equal(get(stats)!.coverage.withRuntime, before);
+	assert.equal(storage.items.size, 0, 'nothing left in storage');
+});
+
+test('details from an Audible link send only the ASIN', async () => {
+	const { fetchFn, asins } = stubNoMatchRoute();
+	const { store, unmatched } = setup(fetchFn);
+	await store.importFile(exportFile());
+	await store.startLookup();
+	const [first] = get(unmatched);
+
+	assert.equal(await store.fillFromAudible(first.key, 'not a link'), 'invalid');
+	assert.equal(await store.fillFromAudible(first.key, 'https://www.audible.com/pd/B000000000'), 'not-found');
+	assert.equal(
+		await store.fillFromAudible(first.key, 'https://www.audible.com.au/pd/The-Lost-Flowers-Audiobook/B07CMGS56M?qid=1&ref=x'),
+		'ok'
+	);
+
+	assert.deepEqual(asins, ['B000000000', 'B07CMGS56M']);
+	const filled = get(unmatched).find((item) => item.key === first.key)!;
+	assert.equal(filled.manual?.runtimeMinutes, 823);
+	assert.equal(filled.manual?.confidence, 'manual');
 });

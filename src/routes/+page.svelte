@@ -70,6 +70,12 @@
 				year={$wrapStore.year}
 				onStart={() => wrapStore.startLookup()}
 				onStop={() => wrapStore.stopLookup()}
+				onFillFromAudible={(key, input) => wrapStore.fillFromAudible(key, input)}
+				onFillByHand={(key, entry) => {
+					const item = $unmatchedBooks.find((candidate) => candidate.key === key);
+					return item ? wrapStore.fillByHand(key, item.book, entry) : 'This book is no longer in the list.';
+				}}
+				onClearManual={(key) => wrapStore.clearManual(key)}
 			/>
 		</div>
 

@@ -134,7 +134,7 @@ test('narrators and genres come from metadata; genres are top-level categories',
 				['Teen & Young Adult']
 			]),
 			'Fantasy Two': meta(500, ['Rob Inglis', 'Andy Serkis'], [['Science Fiction & Fantasy', 'Fantasy']]),
-			Drama: meta(120, ['Full Cast'], [['Literature & Fiction', 'Drama & Plays']])
+			Drama: meta(120, ['Full Cast', 'Full Cast Full Cast'], [['Literature & Fiction', 'Drama & Plays']])
 		})
 	});
 

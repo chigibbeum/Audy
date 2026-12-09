@@ -1,7 +1,21 @@
 import { derived, get, writable } from 'svelte/store';
 
-import type { AudiobookMetadata, Book, DataSource, WrapStats } from '#lib/schemas/index.ts';
 import {
+	AudiobookLookupResultSchema,
+	type AudiobookMetadata,
+	type Book,
+	type DataSource,
+	type WrapStats
+} from '#lib/schemas/index.ts';
+import {
+	loadManual,
+	metadataFromHandEntry,
+	parseAsin,
+	saveManual,
+	type HandEntry
+} from '#lib/utils/metadata/manualEntry.ts';
+import {
+	LOOKUP_ENDPOINT,
 	lookupKey,
 	needsLookup,
 	runLookups,
@@ -16,7 +30,8 @@ import {
 
 /**
  * The import flow: one Libby export, the chosen year, and the optional
- * Audible lookup. Nothing persists between visits.
+ * Audible lookup. Only details the user fills in by hand persist between
+ * visits (in localStorage, keyed by `lookupKey`); the export itself never does.
  */
 
 export type ImportStatus = 'empty' | 'loading' | 'ready' | 'error';
@@ -44,7 +59,17 @@ interface WrapState {
 		/** By lookup key: metadata, or null for "no matching edition" */
 		results: ReadonlyMap<string, AudiobookMetadata | null>;
 	};
+	/** By lookup key: details the user filled in for books Audible didn't match; these win over `results` */
+	manual: ReadonlyMap<string, AudiobookMetadata>;
 }
+
+/**
+ * Outcome of filling a book in from an Audible link:
+ * - `invalid`: no ASIN in what was pasted
+ * - `not-found`: no Audible store sells that ASIN
+ * - `unavailable`: Audible or the lookup route couldn't be reached
+ */
+export type FillOutcome = 'ok' | 'invalid' | 'not-found' | 'unavailable';
 
 const initialState: WrapState = {
 	status: 'empty',
@@ -55,7 +80,8 @@ const initialState: WrapState = {
 	errors: [],
 	years: [],
 	year: null,
-	lookup: { status: 'idle', progress: null, results: new Map() }
+	lookup: { status: 'idle', progress: null, results: new Map() },
+	manual: new Map()
 };
 
 /** Books borrowed at least once in `year` */
@@ -71,11 +97,18 @@ export interface WrapStoreOptions {
 	/** Injectable clock for the "year so far" rule; defaults to now */
 	now?: () => Date;
 	retryDelayMs?: number;
+	/** Where manual details are saved; defaults to localStorage in the browser, null to keep them in memory */
+	storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
 }
 
 export function createWrapStore(options: WrapStoreOptions = {}) {
-	const store = writable<WrapState>(initialState);
-	const { subscribe, update, set } = store;
+	const storage =
+		options.storage !== undefined ? options.storage : typeof localStorage === 'undefined' ? null : localStorage;
+	const store = writable<WrapState>({ ...initialState, manual: loadManual(storage) });
+	const { subscribe, update } = store;
+	/** Replaces the state, keeping the user's manual details: they outlive imports */
+	const set = (next: WrapState) => update((s) => ({ ...next, manual: s.manual }));
+	const fetchFn = options.fetchFn ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
 	let controller: AbortController | null = null;
 	/** Bumped per import, so a slow earlier file can't overwrite a later one */
 	let importId = 0;
@@ -83,6 +116,14 @@ export function createWrapStore(options: WrapStoreOptions = {}) {
 	function stopRunning() {
 		controller?.abort();
 		controller = null;
+	}
+
+	function setManual(key: string, metadata: AudiobookMetadata) {
+		update((s) => {
+			const manual = new Map(s.manual).set(key, metadata);
+			saveManual(storage, manual);
+			return { ...s, manual };
+		});
 	}
 
 	return {
@@ -148,7 +189,7 @@ export function createWrapStore(options: WrapStoreOptions = {}) {
 			update((s) => ({ ...s, lookup: { ...s.lookup, status: 'running', progress: null } }));
 
 			const progress = await runLookups(booksIn(state.books, state.year), {
-				fetchFn: options.fetchFn,
+				fetchFn,
 				signal: run.signal,
 				retryDelayMs: options.retryDelayMs,
 				skip: new Set(state.lookup.results.keys()),
@@ -181,6 +222,49 @@ export function createWrapStore(options: WrapStoreOptions = {}) {
 			update((s) => ({ ...s, lookup: { ...s.lookup, status: 'stopped' } }));
 		},
 
+		/**
+		 * Fills in a book from an Audible link or ASIN the user found
+		 * themselves. Only the ASIN is sent, to Audy's lookup route.
+		 */
+		async fillFromAudible(key: string, input: string): Promise<FillOutcome> {
+			const asin = parseAsin(input);
+			if (!asin) return 'invalid';
+
+			let match: AudiobookMetadata | null;
+			try {
+				const response = await fetchFn(`${LOOKUP_ENDPOINT}?${new URLSearchParams({ asin })}`);
+				if (!response.ok) return response.status === 400 ? 'invalid' : 'unavailable';
+				const body = AudiobookLookupResultSchema.safeParse(await response.json());
+				if (!body.success) return 'unavailable';
+				match = body.data.match;
+			} catch {
+				return 'unavailable';
+			}
+			if (!match) return 'not-found';
+
+			setManual(key, { ...match, confidence: 'manual' });
+			return 'ok';
+		},
+
+		/** Fills in a book's length, narrators and genre by hand; returns an error message, or null when saved */
+		fillByHand(key: string, book: Pick<Book, 'title' | 'author'>, entry: HandEntry): string | null {
+			const result = metadataFromHandEntry(book, entry);
+			if (!result.ok) return result.error;
+			setManual(key, result.metadata);
+			return null;
+		},
+
+		/** Removes details the user filled in for a book */
+		clearManual(key: string) {
+			update((s) => {
+				if (!s.manual.has(key)) return s;
+				const manual = new Map(s.manual);
+				manual.delete(key);
+				saveManual(storage, manual);
+				return { ...s, manual };
+			});
+		},
+
 		/** Clears everything for a new import */
 		reset() {
 			stopRunning();
@@ -202,22 +286,32 @@ export function deriveWrapStats(wrap: WrapStore) {
 			? null
 			: calculateWrap($s.books, $s.year, {
 					asOf: wrap.now(),
-					metadataFor: (book) => $s.lookup.results.get(lookupKey(book)) ?? null
+					metadataFor: (book) => {
+						const key = lookupKey(book);
+						return $s.manual.get(key) ?? $s.lookup.results.get(key) ?? null;
+					}
 				})
 	);
 }
 
+/** A book Audible didn't match, with any details the user filled in */
+export interface UnmatchedBook {
+	key: string;
+	book: Book;
+	manual: AudiobookMetadata | null;
+}
+
 /** The selected year's audiobooks that were looked up and had no Audible match */
 export function deriveUnmatchedBooks(wrap: WrapStore) {
-	return derived(wrap, ($s): Book[] => {
+	return derived(wrap, ($s): UnmatchedBook[] => {
 		if ($s.year === null) return [];
-		const seen = new Set<string>();
-		return booksIn($s.books, $s.year).filter((book) => {
+		const unmatched = new Map<string, UnmatchedBook>();
+		for (const book of booksIn($s.books, $s.year)) {
 			const key = lookupKey(book);
-			if (!needsLookup(book) || seen.has(key) || $s.lookup.results.get(key) !== null) return false;
-			seen.add(key);
-			return true;
-		});
+			if (!needsLookup(book) || unmatched.has(key) || $s.lookup.results.get(key) !== null) continue;
+			unmatched.set(key, { key, book, manual: $s.manual.get(key) ?? null });
+		}
+		return [...unmatched.values()];
 	});
 }
 

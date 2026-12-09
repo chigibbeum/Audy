@@ -1,6 +1,7 @@
 <script lang="ts">
-	import type { Book } from '#lib/schemas/index.ts';
-	import type { LookupScope, LookupStatus } from '#lib/stores/wrap.store.ts';
+	import ManualDetails from './ManualDetails.svelte';
+	import type { FillOutcome, LookupScope, LookupStatus, UnmatchedBook } from '#lib/stores/wrap.store.ts';
+	import type { HandEntry } from '#lib/utils/metadata/manualEntry.ts';
 	import type { LookupProgress } from '#lib/utils/metadata/lookupRunner.ts';
 	import { plural } from '#lib/utils/format.ts';
 
@@ -9,13 +10,29 @@
 		progress: LookupProgress | null;
 		/** The selected year's distinct audiobooks, and how many have a result */
 		scope: LookupScope;
-		unmatched: Book[];
+		unmatched: UnmatchedBook[];
 		year: number | null;
 		onStart: () => void;
 		onStop: () => void;
+		onFillFromAudible: (key: string, input: string) => Promise<FillOutcome>;
+		onFillByHand: (key: string, entry: HandEntry) => string | null;
+		onClearManual: (key: string) => void;
 	}
 
-	let { status, progress, scope, unmatched, year, onStart, onStop }: Props = $props();
+	let {
+		status,
+		progress,
+		scope,
+		unmatched,
+		year,
+		onStart,
+		onStop,
+		onFillFromAudible,
+		onFillByHand,
+		onClearManual
+	}: Props = $props();
+
+	const filledCount = $derived(unmatched.filter((item) => item.manual).length);
 
 	const running = $derived(status === 'running');
 	const percent = $derived(
@@ -66,8 +83,9 @@
 		</p>
 		<p class="disclosure">
 			<strong>What's sent:</strong> each book's title, author, ISBN and publisher, from your computer
-			to Audible. Nothing else from your export leaves your device, and nothing is saved after you
-			close the page. Skip this and the author and month slides still work.
+			to Audible. Nothing else from your export leaves your device. Only details you fill in yourself
+			for unmatched books are saved, in this browser, so you don't have to enter them again. Skip this
+			and the author and month slides still work.
 		</p>
 
 		<div class="actions">
@@ -89,11 +107,24 @@
 
 	{#if unmatched.length > 0 && !running}
 		<details class="unmatched">
-			<summary>{plural(unmatched.length, 'book')} not found on Audible</summary>
-			<p>These count toward authors and months, but not length, narrators or genres.</p>
+			<summary>
+				{plural(unmatched.length, 'book')} not found on Audible{filledCount > 0
+					? ` (${filledCount} filled in by you)`
+					: ''}
+			</summary>
+			<p>
+				These count toward authors and months. Add their details to count them toward length,
+				narrators and genres too.
+			</p>
 			<ul>
-				{#each unmatched as book, index (index)}
-					<li>{book.title} <span class="author">by {book.author}</span></li>
+				{#each unmatched as item, index (item.key)}
+					<ManualDetails
+						{item}
+						id="manual-{index}"
+						{onFillFromAudible}
+						onFillByHand={onFillByHand}
+						onClear={onClearManual}
+					/>
 				{/each}
 			</ul>
 		</details>
@@ -187,10 +218,7 @@
 
 	.unmatched ul {
 		margin: 0.5rem 0 0;
-		padding-left: 1.25rem;
-	}
-
-	.author {
-		color: var(--color-ink-soft);
+		padding: 0;
+		list-style: none;
 	}
 </style>

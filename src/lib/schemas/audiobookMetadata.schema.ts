@@ -34,6 +34,11 @@ export const AudibleSearchResponseSchema = z.object({
 	products: z.array(z.unknown()).default([])
 });
 
+/** One product fetched by ASIN; a store that doesn't sell it returns a bare `{ asin }` and fails here */
+export const AudibleProductResponseSchema = z.object({
+	product: AudibleProductSchema
+});
+
 // ── Lookup request and result (Audy's own API) ──────────────────────────────
 
 const queryText = (max: number) => z.string().trim().min(1).max(max);
@@ -58,13 +63,15 @@ export type AudiobookLookupQuery = z.infer<typeof AudiobookLookupQuerySchema>;
  * - `isbn`: Audible found the exact edition by its ISBN
  * - `publisher`: title, author and publisher agree
  * - `title`: title and author agree; the edition may differ in length or narrator
+ * - `manual`: the user filled it in, from an Audible link or by hand
  */
-export const MatchConfidenceSchema = z.enum(['isbn', 'publisher', 'title']);
+export const MatchConfidenceSchema = z.enum(['isbn', 'publisher', 'title', 'manual']);
 export type MatchConfidence = z.infer<typeof MatchConfidenceSchema>;
 
 /** Normalized metadata for one audiobook */
 export const AudiobookMetadataSchema = z.object({
-	asin: z.string(),
+	/** Null for details typed in by hand */
+	asin: z.string().nullable(),
 	title: z.string(),
 	authors: z.array(z.string()),
 	narrators: z.array(z.string()),
@@ -77,6 +84,16 @@ export const AudiobookMetadataSchema = z.object({
 	confidence: MatchConfidenceSchema
 });
 export type AudiobookMetadata = z.infer<typeof AudiobookMetadataSchema>;
+
+/** `/api/audiobook-metadata?asin=…`: one product the user picked on Audible */
+export const AsinLookupQuerySchema = z.object({
+	asin: z
+		.string()
+		.trim()
+		.toUpperCase()
+		.regex(/^[A-Z0-9]{10}$/, 'ASIN must be 10 letters and digits')
+});
+export type AsinLookupQuery = z.infer<typeof AsinLookupQuerySchema>;
 
 /** Response from `/api/audiobook-metadata`; `match` is null when nothing fit */
 export const AudiobookLookupResultSchema = z.object({

@@ -5,6 +5,7 @@ import {
 	authorsMatch,
 	normalizePerson,
 	normalizePublisher,
+	parseTitle,
 	pickBestEdition,
 	titlesMatch,
 	toAudiobookMetadata
@@ -30,6 +31,38 @@ test('names, titles and publishers normalize across spelling variants', () => {
 	assert.ok(!titlesMatch('The Hobbit', 'Der Hobbit'));
 	assert.ok(!titlesMatch('The Hobbit', 'The Hobbitses'));
 	assert.ok(!titlesMatch('The Hobbit', 'The Hobbit Companion'), 'a longer title is a different book');
+});
+
+test('part and volume numbers are split off titles in Libby and Audible spellings', () => {
+	assert.deepEqual(parseTitle('Morning Star, Part 1 of 2'), { name: 'Morning Star', part: 1, volume: null });
+	assert.deepEqual(parseTitle('Morning Star (Part 2 of 2) (Dramatized Adaptation)'), {
+		name: 'Morning Star (Dramatized Adaptation)',
+		part: 2,
+		volume: null
+	});
+	assert.deepEqual(parseTitle('Shield of Sparrows (1 of 2) [Dramatized Adaptation]').part, 1);
+	assert.deepEqual(parseTitle('The Unselected Journals of Emma M. Lion, Volume 8'), {
+		name: 'The Unselected Journals of Emma M. Lion',
+		part: null,
+		volume: 8
+	});
+	assert.equal(parseTitle('The Unselected Journals of Emma M. Lion: Vol. 3').volume, 3);
+	assert.equal(parseTitle('The Unselected Journals of Emma M. Lion Vol. 7').volume, 7);
+	assert.deepEqual(parseTitle('The Hobbit'), { name: 'The Hobbit', part: null, volume: null });
+	assert.deepEqual(parseTitle('Catch-22'), { name: 'Catch-22', part: null, volume: null });
+	assert.equal(parseTitle('Partisans').part, null, '"Part" needs a number');
+});
+
+test('titles match only when part and volume numbers agree', () => {
+	assert.ok(titlesMatch('Morning Star, Part 1 of 2', 'Morning Star (Part 1 of 2) (Dramatized Adaptation)'));
+	assert.ok(titlesMatch('Shield of Sparrows, Part 2 of 2', 'Shield of Sparrows (2 of 2) [Dramatized Adaptation]'));
+	assert.ok(!titlesMatch('Morning Star, Part 1 of 2', 'Morning Star (Part 2 of 2) (Dramatized Adaptation)'));
+	assert.ok(!titlesMatch('Morning Star, Part 1 of 2', 'Morning Star'), 'a part is not the whole book');
+
+	assert.ok(titlesMatch('The Unselected Journals of Emma M. Lion, Volume 3', 'The Unselected Journals of Emma M. Lion: Vol. 3'));
+	assert.ok(titlesMatch('The Unselected Journals of Emma M. Lion, Volume 7', 'The Unselected Journals of Emma M. Lion Vol. 7'));
+	assert.ok(!titlesMatch('The Unselected Journals of Emma M. Lion, Volume 1', 'The Unselected Journals of Emma M. Lion: Vol. 3'));
+	assert.ok(!titlesMatch('The Unselected Journals of Emma M. Lion', 'The Unselected Journals of Emma M. Lion: Vol. 3'));
 });
 
 test('authors match on full name or surname, ignoring credited translators', () => {

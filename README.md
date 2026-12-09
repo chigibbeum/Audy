@@ -5,7 +5,12 @@ Your Libby export is read in your browser and never uploaded anywhere.
 
 To fill in what Libby exports leave out (book length, narrators, genres), Audy can look
 books up on Audible's public catalog. Only each book's title, author, ISBN and publisher
-are sent, from your own computer through Audy's local server.
+are sent, from your own computer through Audy's local server. Audy searches Audible's US
+store first, then the UK and Australian stores.
+
+For a book Audible doesn't match, you can paste its Audible link or type the details in
+yourself. Those details are saved in your browser's local storage, so you don't have to
+enter them again on your next visit. Nothing else is saved.
 
 ## Getting started
 
