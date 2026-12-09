@@ -6,6 +6,7 @@ import type {
 	WrapMonth,
 	WrapStats
 } from '#lib/schemas/index.ts';
+import { normalizePerson, normalizeTitle, parseTitle } from '#lib/utils/metadata/editionMatch.ts';
 
 /** A parsed book; timeline parsers also list every borrow, oldest first */
 export type WrapInputBook = Book & { borrowDates?: Date[] };
@@ -57,6 +58,8 @@ interface YearBook {
 	narrators: string[];
 	genres: string[];
 	view: WrapBook;
+	/** For one part of a split book ("Part 1 of 2"): the title and author shared by all its parts */
+	partOf: string | null;
 }
 
 const byName = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
@@ -95,6 +98,9 @@ function resolve(book: WrapInputBook, borrows: Date[], options: WrapOptions): Ye
 		meta ? meta.genres.map((path) => path[0] ?? '') : book.genre ? [book.genre] : []
 	);
 
+	const { name, part } = parseTitle(book.title);
+	const partOf = part !== null && name ? `${normalizeTitle(name)}|${normalizePerson(book.author)}` : null;
+
 	return {
 		firstBorrow: borrows[0],
 		months: new Set(borrows.map((date) => date.getMonth())),
@@ -102,8 +108,10 @@ function resolve(book: WrapInputBook, borrows: Date[], options: WrapOptions): Ye
 		author: book.author.trim(),
 		narrators,
 		genres,
+		partOf,
 		view: {
-			title: book.title,
+			// A part is shown under the book's own title
+			title: partOf ? name : book.title,
 			author: book.author,
 			coverUrl: book.coverUrl ?? meta?.coverUrl ?? null,
 			coverColor: book.coverColor ?? null,
@@ -111,6 +119,47 @@ function resolve(book: WrapInputBook, borrows: Date[], options: WrapOptions): Ye
 			narrators
 		}
 	};
+}
+
+/**
+ * Merges the parts of a split book ("Morning Star, Part 1 of 2" and "Part 2
+ * of 2") into one book: Libby lends long audiobooks as separate parts, but
+ * they are one story. The merged book has every part's borrows, narrators
+ * and genres, the first part's cover, and the parts' lengths added up (the
+ * parts whose length is known; null if none is).
+ */
+function mergeParts(books: YearBook[]): YearBook[] {
+	const merged = new Map<string, YearBook>();
+	const result: YearBook[] = [];
+
+	for (const book of [...books].sort(byFirstBorrow)) {
+		const into = book.partOf ? merged.get(book.partOf) : undefined;
+		if (!into) {
+			if (book.partOf) merged.set(book.partOf, book);
+			result.push(book);
+			continue;
+		}
+
+		const runtimes = [into.view.runtimeMinutes, book.view.runtimeMinutes].filter((n): n is number => n !== null);
+		const narrators = uniqueNames([...into.narrators, ...book.narrators]);
+		const combined: YearBook = {
+			...into,
+			months: new Set([...into.months, ...book.months]),
+			loans: into.loans + book.loans,
+			narrators,
+			genres: uniqueNames([...into.genres, ...book.genres]),
+			view: {
+				...into.view,
+				coverUrl: into.view.coverUrl ?? book.view.coverUrl,
+				coverColor: into.view.coverColor ?? book.view.coverColor,
+				runtimeMinutes: runtimes.length > 0 ? runtimes.reduce((sum, n) => sum + n, 0) : null,
+				narrators
+			}
+		};
+		merged.set(book.partOf!, combined);
+		result[result.indexOf(into)] = combined;
+	}
+	return result;
 }
 
 /**
@@ -154,12 +203,12 @@ export function calculateWrap(
 	year: number,
 	options: WrapOptions = {}
 ): WrapStats {
-	const yearBooks = books
-		.flatMap((book) => {
+	const yearBooks = mergeParts(
+		books.flatMap((book) => {
 			const borrows = borrowsIn(book, year);
 			return borrows.length > 0 ? [resolve(book, borrows, options)] : [];
 		})
-		.sort(byFirstBorrow);
+	);
 
 	// Longest/shortest: ties go to the earlier-borrowed book (sort is stable)
 	const timed = yearBooks.filter((book) => book.view.runtimeMinutes !== null);

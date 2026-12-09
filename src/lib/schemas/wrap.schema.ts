@@ -59,7 +59,7 @@ export type WrapCoverage = z.infer<typeof WrapCoverageSchema>;
 export const WrapStatsSchema = z.object({
 	year: z.number().int().min(2000).max(2100),
 
-	/** Distinct books borrowed this year */
+	/** Distinct books borrowed this year; the parts of a split book ("Part 1 of 2") count as one */
 	bookCount: z.number().int().nonnegative(),
 	/** Borrow events this year, re-borrows included */
 	loanCount: z.number().int().nonnegative(),

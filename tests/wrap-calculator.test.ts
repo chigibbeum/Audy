@@ -234,3 +234,44 @@ test('wrapYears lists every year with a borrow, re-borrows included', () => {
 	const books = [book('Spans', 'A', [on(2024, 12), on(2026, 2)]), book('Plain', 'B', [on(2025, 5)], { borrowDates: undefined })];
 	assert.deepEqual(wrapYears(books), [2026, 2025, 2024]);
 });
+
+test('the parts of a split book count as one book', () => {
+	const stats = calculateWrap(
+		[
+			book('Morning Star, Part 2 of 2', 'Pierce Brown', [on(2026, 3)]),
+			book('Morning Star, Part 1 of 2', 'Pierce Brown', [on(2026, 2)]),
+			book('Shield of Sparrows, Part 1 of 2', 'Devney Perry', [on(2026, 5)]),
+			book('Golden Son', 'Pierce Brown', [on(2026, 1)], { durationMinutes: 1000 }),
+			book('Morning Star, Part 1 of 2', 'Someone Else', [on(2026, 6)])
+		],
+		2026,
+		{
+			// Only Pierce Brown's parts were found on Audible
+			metadataFor: (b) =>
+				b.author === 'Pierce Brown'
+					? lookupFrom({
+							'Morning Star, Part 1 of 2': meta(586, ['Full Cast', 'Chris Davenport'], [['Science Fiction & Fantasy']]),
+							'Morning Star, Part 2 of 2': meta(629, ['Julie-Ann Elliott'], [['Science Fiction & Fantasy'], ['Teen']])
+						})(b)
+					: undefined
+		}
+	);
+
+	assert.doesNotThrow(() => WrapStatsSchema.parse(stats));
+	assert.equal(stats.bookCount, 4, 'Morning Star once, Shield of Sparrows once, Golden Son, another author\'s book');
+	assert.equal(stats.loanCount, 5, 'every loan still counts');
+	assert.deepEqual(stats.topAuthors.map((a) => [a.name, a.bookCount]).slice(0, 1), [['Pierce Brown', 2]]);
+
+	const morningStar = stats.topAuthors[0].covers.find((cover) => cover.title === 'Morning Star');
+	assert.ok(morningStar, 'shown under its own title, without the part');
+	assert.equal(morningStar.runtimeMinutes, 586 + 629, 'lengths add up');
+	assert.deepEqual(morningStar.narrators, ['Chris Davenport', 'Julie-Ann Elliott']);
+	assert.equal(stats.longestBook?.title, 'Morning Star');
+
+	assert.deepEqual(
+		stats.months.filter((m) => m.bookCount > 0).map((m) => m.month),
+		[1, 2, 3, 5, 6],
+		'a book counts in every month one of its parts was borrowed'
+	);
+	assert.deepEqual(stats.topGenres.map((g) => [g.name, g.bookCount]), [['Science Fiction & Fantasy', 1], ['Teen', 1]]);
+});
