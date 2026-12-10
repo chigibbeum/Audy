@@ -26,3 +26,6 @@ vite.config.ts.timestamp-*
 # Real Libby timeline exports (any extension) and a scratch folder for them
 libbytimeline-*
 local-data/
+
+# Vercel build output and CLI link
+.vercel

@@ -101,7 +101,7 @@ book's Audible link or type the details in yourself.
 | Command | What it does |
 |---|---|
 | `npm run dev` | Start the dev server |
-| `npm run build` | Build the app into `build/`; run it with `node build` (http://localhost:3000) |
+| `npm run build` | Build the app for Vercel into `.vercel/output/` (deploys build it on Vercel; on Windows the local build needs Developer Mode for symlinks) |
 | `npm run preview` | Serve the production build |
 | `npm run check` | Type check (svelte-check) |
 | `npm test` | Run tests (Node's built-in test runner) |

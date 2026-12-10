@@ -1,12 +1,13 @@
-import adapter from '@sveltejs/adapter-node';
+import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
 	plugins: [
 		sveltekit({
-			// Node output: pages run in the browser; a small server route looks up
-			// audiobook metadata on Audible, which blocks direct browser requests.
+			// Vercel output: pages are static files run in the browser; a small
+			// serverless function looks up audiobook metadata on Audible, which
+			// blocks direct browser requests.
 			adapter: adapter()
 		})
 	],
