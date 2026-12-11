@@ -1,0 +1,14 @@
+# Keep the CLI upload to source only.
+node_modules
+.svelte-kit
+build
+.vercel
+.env
+.env.*
+
+# Real Libby exports are personal data: never upload them.
+*.csv
+*.xlsx
+!tests/fixtures/*.csv
+libbytimeline-*
+local-data/

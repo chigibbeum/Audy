@@ -29,3 +29,6 @@ local-data/
 
 # Vercel build output and CLI link
 .vercel
+
+.vercel
+.env*
