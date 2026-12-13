@@ -35,12 +35,13 @@
 		class="slide"
 		data-export-root={exportable ? '' : undefined}
 		bind:this={root}
-		role="img"
+		role={exportable ? 'img' : 'group'}
 		aria-label={description}
 		style={themeStyle}
 		style:width="{width}px"
 		style:height="{height}px"
 		style:transform="scale({scale})"
+		style:--preview-scale={scale || 1}
 		style:visibility={scale > 0 ? 'visible' : 'hidden'}
 	>
 		{@render children()}
@@ -57,6 +58,7 @@
 	}
 
 	.slide {
+		position: relative;
 		flex: none;
 		transform-origin: top center;
 		background: var(--slide-bg);

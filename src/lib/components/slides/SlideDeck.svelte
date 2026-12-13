@@ -19,6 +19,8 @@
 	import MonthSlide from './MonthSlide.svelte';
 	import SlideEditor from './SlideEditor.svelte';
 	import SlideFrame from './SlideFrame.svelte';
+	import StickerLayer from './StickerLayer.svelte';
+	import StickerPicker from './StickerPicker.svelte';
 	import ThemePicker from './ThemePicker.svelte';
 	import TopListSlide from './TopListSlide.svelte';
 
@@ -39,6 +41,7 @@
 	let innerHeight = $state(800);
 	let innerWidth = $state(1024);
 	let editing = $state(false);
+	let selectedSticker = $state<string | null>(null);
 
 	// Keep the position valid when the slide list changes (new year, lookup results)
 	const current = $derived(slides[Math.min(index, slides.length - 1)] as Slide | undefined);
@@ -125,7 +128,7 @@
 
 <svelte:window bind:innerHeight bind:innerWidth />
 
-{#snippet slideContent(slide: Slide)}
+{#snippet slideContent(slide: Slide, editable: boolean)}
 	{#if slide.kind === 'top'}
 		<TopListSlide {slide} {size} covers={coversFor(slide.items, $slideOptions.covers[slide.id])} />
 	{:else if slide.kind === 'lengths'}
@@ -133,6 +136,19 @@
 	{:else}
 		<MonthSlide {slide} {size} />
 	{/if}
+	<StickerLayer
+		stickers={$slideOptions.stickers[slide.id] ?? []}
+		width={dimensions.width}
+		height={dimensions.height}
+		{editable}
+		selectedId={selectedSticker}
+		onSelect={(id) => (selectedSticker = id)}
+		onChange={(id, change) => slideOptions.updateSticker(slide.id, id, change)}
+		onRemove={(id) => {
+			slideOptions.removeSticker(slide.id, id);
+			selectedSticker = null;
+		}}
+	/>
 {/snippet}
 
 <section class="deck" aria-labelledby="deck-heading">
@@ -170,7 +186,7 @@
 				themeStyle={colors}
 				bind:root
 			>
-				{@render slideContent(current)}
+				{@render slideContent(current, false)}
 			</SlideFrame>
 
 			<div class="controls">
@@ -216,7 +232,7 @@
 					themeStyle={colors}
 					exportable={false}
 				>
-					{@render slideContent(current)}
+					{@render slideContent(current, true)}
 				</SlideFrame>
 			{/snippet}
 
@@ -227,6 +243,12 @@
 			{:else}
 				<p class="editor-note">Cover choices are on the top authors, genres and narrators slides.</p>
 			{/if}
+			<StickerPicker
+				slideId={current.id}
+				stickers={$slideOptions.stickers[current.id] ?? []}
+				selectedId={selectedSticker}
+				onSelect={(id) => (selectedSticker = id)}
+			/>
 		</SlideEditor>
 	{:else}
 		<p>No slides for {stats.year} yet.</p>

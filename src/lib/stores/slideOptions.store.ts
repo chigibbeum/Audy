@@ -6,14 +6,19 @@ import {
 	type CoverChoice,
 	type CoverMode
 } from '#lib/utils/slides/coverChoice.ts';
-import type { TopSlideId } from '#lib/utils/slides/slideDeck.ts';
+import type { SlideId, TopSlideId } from '#lib/utils/slides/slideDeck.ts';
+import {
+	STICKER_SIZE,
+	clampSticker,
+	nextPosition,
+	type PlacedSticker
+} from '#lib/utils/slides/stickers.ts';
 import { deriveColors, type CustomTheme } from '#lib/utils/slides/customTheme.ts';
 import { DEFAULT_THEME_ID, themeById, type SlideColors, type SlideThemeId } from '#lib/utils/slides/themes.ts';
 
 /**
  * How the user has set up their slides. Kept apart from the import so a new
  * year or a new export keeps these choices; they live in memory only.
- * Later options (stickers) belong here too.
  */
 export interface SlideOptions {
 	/** Color theme for every slide: a preset, or the user's own */
@@ -21,6 +26,8 @@ export interface SlideOptions {
 	/** The theme the user made, kept when they switch to a preset so they can switch back */
 	custom: CustomTheme | null;
 	covers: Readonly<Record<TopSlideId, CoverChoice>>;
+	/** Stickers on each slide, bottom first */
+	stickers: Readonly<Partial<Record<SlideId, readonly PlacedSticker[]>>>;
 }
 
 export interface SlideOptionsStoreOptions {
@@ -34,8 +41,14 @@ export function createSlideOptionsStore(options: SlideOptionsStoreOptions = {}) 
 	const { subscribe, update } = writable<SlideOptions>({
 		theme: DEFAULT_THEME_ID,
 		custom: null,
-		covers: { authors: DEFAULT_COVER_CHOICE, genres: DEFAULT_COVER_CHOICE, narrators: DEFAULT_COVER_CHOICE }
+		covers: { authors: DEFAULT_COVER_CHOICE, genres: DEFAULT_COVER_CHOICE, narrators: DEFAULT_COVER_CHOICE },
+		stickers: {}
 	});
+	let stickerCount = 0;
+
+	function updateStickers(slide: SlideId, change: (stickers: readonly PlacedSticker[]) => PlacedSticker[]) {
+		update((s) => ({ ...s, stickers: { ...s.stickers, [slide]: change(s.stickers[slide] ?? []) } }));
+	}
 
 	function updateCovers(id: TopSlideId, change: (choice: CoverChoice) => CoverChoice) {
 		update((s) => ({ ...s, covers: { ...s.covers, [id]: change(s.covers[id]) } }));
@@ -64,6 +77,35 @@ export function createSlideOptionsStore(options: SlideOptionsStoreOptions = {}) 
 		/** Picks new random covers for a slide */
 		reshuffle(id: TopSlideId) {
 			updateCovers(id, (choice) => ({ ...choice, mode: 'shuffle', seed: newSeed() }));
+		},
+
+		/** Adds a sticker to a slide, on top of the others; returns its id */
+		addSticker(slide: SlideId, src: string, aspect = 1): string {
+			const id = `sticker-${++stickerCount}`;
+			updateStickers(slide, (stickers) => [
+				...stickers,
+				clampSticker({ id, src, aspect, size: STICKER_SIZE.default, rotation: 0, ...nextPosition(stickers.length) })
+			]);
+			return id;
+		},
+
+		/** Moves, resizes or turns a sticker */
+		updateSticker(slide: SlideId, id: string, change: Partial<Pick<PlacedSticker, 'x' | 'y' | 'size' | 'rotation'>>) {
+			updateStickers(slide, (stickers) =>
+				stickers.map((sticker) => (sticker.id === id ? clampSticker({ ...sticker, ...change }) : sticker))
+			);
+		},
+
+		/** Moves a sticker on top of the others on its slide */
+		raiseSticker(slide: SlideId, id: string) {
+			updateStickers(slide, (stickers) => {
+				const sticker = stickers.find((item) => item.id === id);
+				return sticker ? [...stickers.filter((item) => item !== sticker), sticker] : [...stickers];
+			});
+		},
+
+		removeSticker(slide: SlideId, id: string) {
+			updateStickers(slide, (stickers) => stickers.filter((sticker) => sticker.id !== id));
 		},
 
 		/** Shows the cover at `index` in a name's covers */
