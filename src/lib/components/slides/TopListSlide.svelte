@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { WrapBook } from '#lib/schemas/index.ts';
 	import { plural } from '#lib/utils/format.ts';
 	import type { SlideSize, TopSlide } from '#lib/utils/slides/slideDeck.ts';
 	import CoverTile from './CoverTile.svelte';
@@ -7,12 +8,11 @@
 	interface Props {
 		slide: TopSlide;
 		size: SlideSize;
+		/** One cover per ranked name, as the user chose them (see `coversFor`) */
+		covers: WrapBook[];
 	}
 
-	let { slide, size }: Props = $props();
-
-	/** One cover per ranked name: the first book borrowed for each */
-	const covers = $derived(slide.items.flatMap((item) => item.covers.slice(0, 1)));
+	let { slide, size, covers }: Props = $props();
 	const coverSize = $derived(size === 'story' ? 184 : 120);
 </script>
 

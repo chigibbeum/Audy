@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import type { WrapStats } from '#lib/schemas/index.ts';
+	import { slideOptions } from '#lib/stores/slideOptions.store.ts';
 	import { exportAndDownload } from '#lib/utils/export/imageExporter.ts';
+	import { coversFor } from '#lib/utils/slides/coverChoice.ts';
 	import {
 		SLIDE_SIZES,
 		buildSlides,
@@ -10,6 +12,7 @@
 		type Slide,
 		type SlideSize
 	} from '#lib/utils/slides/slideDeck.ts';
+	import CoverControls from './CoverControls.svelte';
 	import LengthsSlide from './LengthsSlide.svelte';
 	import MonthSlide from './MonthSlide.svelte';
 	import SlideFrame from './SlideFrame.svelte';
@@ -150,7 +153,7 @@
 				bind:root
 			>
 				{#if current.kind === 'top'}
-					<TopListSlide slide={current} {size} />
+					<TopListSlide slide={current} {size} covers={coversFor(current.items, $slideOptions.covers[current.id])} />
 				{:else if current.kind === 'lengths'}
 					<LengthsSlide slide={current} {size} />
 				{:else}
@@ -169,6 +172,9 @@
 				<button type="button" class="primary" onclick={downloadOne} disabled={busy}>Download this slide</button>
 				<button type="button" class="secondary" onclick={downloadAll} disabled={busy}>Download all</button>
 			</div>
+			{#if current.kind === 'top'}
+				<CoverControls slide={current} choice={$slideOptions.covers[current.id]} disabled={busy} />
+			{/if}
 			<p class="hint">Tip: use the left and right arrow keys to move between slides.</p>
 			<p class="status" role="status">{status}</p>
 		</div>

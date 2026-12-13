@@ -43,7 +43,7 @@ export function wrapYears(books: WrapInputBook[]): number[] {
 }
 
 const TOP_COUNT = 5;
-const COVERS_PER_NAME = 4;
+const COVERS_PER_NAME = 12;
 
 /** Narrator credits that name no one in particular */
 const GENERIC_NARRATOR = /^(full cast( full cast)?|various( narrators)?|uncredited|anonymous|unknown)$/i;

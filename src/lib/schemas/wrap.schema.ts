@@ -32,8 +32,8 @@ export type WrapBook = z.infer<typeof WrapBookSchema>;
 export const RankedNameSchema = z.object({
 	name: z.string(),
 	bookCount: z.number().int().positive(),
-	/** Covers of up to 4 of those books, for slide art */
-	covers: z.array(WrapBookSchema).max(4)
+	/** Covers of up to 12 of those books, earliest borrowed first: slide art the user can choose from */
+	covers: z.array(WrapBookSchema).max(12)
 });
 export type RankedName = z.infer<typeof RankedNameSchema>;
 
