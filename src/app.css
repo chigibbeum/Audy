@@ -116,9 +116,20 @@
 	--slide-glow: rgba(255, 255, 255, 0.08);
 	--slide-shadow: rgba(0, 0, 0, 0.35);
 
-	/* Fonts */
-	--font-display: 'Merriweather', serif;
+	/* Fonts: Fraunces for headlines and numbers, Literata for slide text,
+	   Inter for the controls around the slides */
+	--font-display: 'Fraunces Variable', 'Fraunces', Georgia, serif;
+	--font-reading: 'Literata Variable', 'Literata', Georgia, serif;
 	--font-body: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* The Audy wordmark: bold italic Fraunces, set in lower case. No WONK axis:
+   it changes nothing in "audy", and html2canvas can't draw it in the PNGs */
+.wordmark {
+	font-family: var(--font-display);
+	font-weight: 800;
+	font-style: italic;
+	letter-spacing: -0.01em;
 }
 
 /* Base styles */

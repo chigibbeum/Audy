@@ -17,7 +17,7 @@
 
 <main class="home">
 	<header class="intro">
-		<h1>Audy</h1>
+		<h1 class="wordmark">audy</h1>
 		<p>Year-end summaries of your Libby listening.</p>
 	</header>
 
@@ -106,8 +106,8 @@
 	}
 
 	h1 {
-		font-family: var(--font-display);
-		font-size: 2.5rem;
+		font-size: 3rem;
+		line-height: 1;
 		color: var(--color-primary-800);
 		margin: 0 0 0.5rem;
 	}

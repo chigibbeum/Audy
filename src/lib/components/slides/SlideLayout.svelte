@@ -20,7 +20,7 @@
 	<div class="body">
 		{@render children()}
 	</div>
-	<footer>Made with Audy</footer>
+	<footer>Made with <span class="wordmark">audy</span></footer>
 </div>
 
 <style>
@@ -31,7 +31,7 @@
 		display: flex;
 		flex-direction: column;
 		padding: 120px 96px 96px;
-		font-family: var(--font-body);
+		font-family: var(--font-reading);
 		background:
 			radial-gradient(circle at 85% 0%, var(--slide-glow), transparent 45%),
 			var(--slide-bg);
@@ -73,6 +73,10 @@
 	footer {
 		font-size: 30px;
 		color: var(--slide-muted);
+	}
+
+	footer .wordmark {
+		color: var(--slide-fg);
 	}
 
 	.square footer {
