@@ -148,6 +148,7 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
+		box-sizing: border-box;
 		width: 100%;
 		padding: 2rem;
 		border: 2px dashed var(--color-warm-300);
