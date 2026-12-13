@@ -128,9 +128,9 @@ export function themeById(id: string): SlideTheme {
 	return SLIDE_THEMES.find((theme) => theme.id === id) ?? SLIDE_THEMES[0];
 }
 
-/** The theme as inline CSS variables, e.g. "--slide-bg: #40121b; …" */
-export function themeStyle(theme: SlideTheme): string {
-	return Object.entries(theme.colors)
+/** Slide colors as inline CSS variables, e.g. "--slide-bg: #40121b; …" */
+export function themeStyle(colors: SlideColors): string {
+	return Object.entries(colors)
 		.map(([name, value]) => `--slide-${name}: ${value}`)
 		.join('; ');
 }

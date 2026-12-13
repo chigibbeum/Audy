@@ -237,6 +237,7 @@ export function calculateWrap(
 		bookCount: yearBooks.length,
 		loanCount: yearBooks.reduce((sum, book) => sum + book.loans, 0),
 		totalRuntimeMinutes: timed.reduce((sum, book) => sum + book.view.runtimeMinutes!, 0),
+		books: [...yearBooks].sort(byFirstBorrow).map((book) => book.view),
 
 		topAuthors: rank(yearBooks, (book) => (KNOWN_AUTHOR(book.author) ? [book.author] : [])),
 		topGenres: rank(yearBooks, (book) => book.genres),

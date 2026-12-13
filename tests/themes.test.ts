@@ -29,7 +29,7 @@ test('theme ids are unique, and the html2canvas-safe rgba syntax is used', () =>
 });
 
 test('themeStyle writes every slide variable; unknown ids fall back to the default', () => {
-	const style = themeStyle(SLIDE_THEMES[0]);
+	const style = themeStyle(SLIDE_THEMES[0].colors);
 	for (const name of ['bg', 'fg', 'muted', 'accent', 'bar', 'cover', 'glow', 'shadow']) assert.match(style, new RegExp(`--slide-${name}: `));
 	assert.equal(themeById('nope').id, 'plum');
 });

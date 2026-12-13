@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { slideOptions } from '#lib/stores/slideOptions.store.ts';
+	import { deriveColors } from '#lib/utils/slides/customTheme.ts';
 	import { SLIDE_THEMES } from '#lib/utils/slides/themes.ts';
 
 	interface Props {
@@ -7,6 +8,16 @@
 	}
 
 	let { disabled = false }: Props = $props();
+
+	/** The user's own theme, once they've made one, listed with the presets */
+	const own = $derived(
+		$slideOptions.custom
+			? {
+					name: $slideOptions.custom.bookTitle ? `From “${$slideOptions.custom.bookTitle}”` : 'Your colors',
+					colors: deriveColors($slideOptions.custom.bg, $slideOptions.custom.accent)
+				}
+			: null
+	);
 </script>
 
 <fieldset class="themes" {disabled}>
@@ -33,6 +44,22 @@
 				{theme.name}
 			</label>
 		{/each}
+		{#if own}
+			<label class="option" class:selected={$slideOptions.theme === 'custom'}>
+				<input
+					type="radio"
+					name="slide-theme"
+					value="custom"
+					checked={$slideOptions.theme === 'custom'}
+					onchange={() => slideOptions.setTheme('custom')}
+				/>
+				<span class="swatch" aria-hidden="true" style:background={own.colors.bg} style:border-color={own.colors.bar}>
+					<span class="dot" style:background={own.colors.accent}></span>
+					<span class="dot" style:background={own.colors.fg}></span>
+				</span>
+				<span class="own-name">{own.name}</span>
+			</label>
+		{/if}
 	</div>
 </fieldset>
 
@@ -104,6 +131,13 @@
 		height: 2rem;
 		border: 2px solid;
 		border-radius: 999px;
+	}
+
+	.own-name {
+		max-width: 14rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.dot {

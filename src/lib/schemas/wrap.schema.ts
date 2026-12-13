@@ -65,6 +65,8 @@ export const WrapStatsSchema = z.object({
 	loanCount: z.number().int().nonnegative(),
 	/** Sum of known runtimes: the length of what was borrowed, not proof of listening */
 	totalRuntimeMinutes: z.number().nonnegative(),
+	/** Every book of the year, earliest borrowed first, split parts merged: for pickers like "theme from a book" */
+	books: z.array(WrapBookSchema),
 
 	/** Up to 5 each */
 	topAuthors: z.array(RankedNameSchema).max(5),

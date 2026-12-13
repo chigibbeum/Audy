@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import type { WrapStats } from '#lib/schemas/index.ts';
-	import { slideOptions } from '#lib/stores/slideOptions.store.ts';
+	import { slideColors, slideOptions } from '#lib/stores/slideOptions.store.ts';
 	import { exportAndDownload } from '#lib/utils/export/imageExporter.ts';
 	import { coversFor } from '#lib/utils/slides/coverChoice.ts';
-	import { themeById, themeStyle } from '#lib/utils/slides/themes.ts';
+	import { themeStyle } from '#lib/utils/slides/themes.ts';
 	import {
 		SLIDE_SIZES,
 		buildSlides,
@@ -14,6 +14,7 @@
 		type SlideSize
 	} from '#lib/utils/slides/slideDeck.ts';
 	import CoverControls from './CoverControls.svelte';
+	import CustomThemeEditor from './CustomThemeEditor.svelte';
 	import LengthsSlide from './LengthsSlide.svelte';
 	import MonthSlide from './MonthSlide.svelte';
 	import SlideEditor from './SlideEditor.svelte';
@@ -43,7 +44,7 @@
 	const current = $derived(slides[Math.min(index, slides.length - 1)] as Slide | undefined);
 	const position = $derived(current ? slides.indexOf(current) : 0);
 	const dimensions = $derived(SLIDE_SIZES[size]);
-	const colors = $derived(themeStyle(themeById($slideOptions.theme)));
+	const colors = $derived(themeStyle(slideColors($slideOptions)));
 
 	function go(to: number) {
 		if (slides.length === 0) return;
@@ -220,6 +221,7 @@
 			{/snippet}
 
 			<ThemePicker />
+			<CustomThemeEditor books={stats.books} />
 			{#if current.kind === 'top'}
 				<CoverControls slide={current} choice={$slideOptions.covers[current.id]} />
 			{:else}
