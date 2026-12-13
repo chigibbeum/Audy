@@ -3,7 +3,15 @@ import test from 'node:test';
 
 import type { AudiobookMetadata } from '#lib/schemas/index.ts';
 import { calculateWrap, type WrapInputBook } from '#lib/utils/processors/wrapCalculator.ts';
-import { buildSlides, describeSlide, slideFilename } from '#lib/utils/slides/slideDeck.ts';
+import {
+	buildSlides,
+	describeSlide,
+	hoursComparison,
+	hoursFigure,
+	minutesFigure,
+	minutesPerBook,
+	slideFilename
+} from '#lib/utils/slides/slideDeck.ts';
 
 const on = (month: number, day = 15) => new Date(2026, month - 1, day, 12);
 const book = (title: string, author: string, month: number): WrapInputBook => ({
@@ -32,24 +40,24 @@ test('without looked-up details, only the author and month slides are built', ()
 	const { slides, skipped } = buildSlides(calculateWrap(books, 2026));
 
 	assert.deepEqual(slides.map((s) => s.id), ['authors', 'busiest', 'quietest']);
-	assert.deepEqual(skipped.map((s) => s.id), ['genres', 'narrators', 'lengths']);
+	assert.deepEqual(skipped.map((s) => s.id), ['hours', 'minutes', 'genres', 'narrators', 'lengths']);
 	assert.ok(skipped.every((s) => /lookup/.test(s.reason)));
 });
 
-test('with details, all six slides are built in order', () => {
+test('with details, all eight slides are built in order', () => {
 	const runtimes: Record<string, number> = { Alpha: 600, Beta: 300, Gamma: 45 };
 	const stats = calculateWrap(books, 2026, { metadataFor: (b) => meta(runtimes[b.title]) });
 
 	const { slides, skipped } = buildSlides(stats);
 
-	assert.deepEqual(slides.map((s) => s.id), ['authors', 'genres', 'narrators', 'lengths', 'busiest', 'quietest']);
+	assert.deepEqual(slides.map((s) => s.id), ['hours', 'minutes', 'authors', 'genres', 'narrators', 'lengths', 'busiest', 'quietest']);
 	assert.deepEqual(skipped, []);
 });
 
 test('an empty year builds no slides and says why', () => {
 	const { slides, skipped } = buildSlides(calculateWrap(books, 2020));
 	assert.deepEqual(slides, []);
-	assert.equal(skipped.length, 6);
+	assert.equal(skipped.length, 8);
 	assert.ok(skipped.some((s) => s.reason === 'No books this year.'));
 });
 
@@ -75,4 +83,49 @@ test('descriptions read every item; filenames name year, slide and size', () => 
 	);
 	assert.equal(slideFilename(authors, 'story'), 'audy-2026-top-authors-story');
 	assert.equal(slideFilename(lengths, 'square'), 'audy-2026-longest-and-shortest-square');
+});
+
+test('hours slide: total of known lengths, with partial coverage spelled out', () => {
+	const runtimes: Record<string, number | null> = { Alpha: 3000, Beta: 600, Gamma: null };
+	const stats = calculateWrap(books, 2026, {
+		metadataFor: (b) => (runtimes[b.title] === null ? null : meta(runtimes[b.title]!))
+	});
+	const hours = buildSlides(stats).slides.find((s) => s.id === 'hours')!;
+
+	assert.equal(hours.title, 'Hours listened');
+	assert.equal(
+		describeSlide(hours),
+		'Hours listened, 2026: 60 hours. That’s more than 2 days, nonstop. Across the 2 of 3 books with a known length.'
+	);
+	assert.equal(slideFilename(hours, 'story'), 'audy-2026-hours-listened-story');
+});
+
+test('hours figure: minutes under an hour, singular units, no comparison under two days', () => {
+	assert.deepEqual(hoursFigure(45), { value: '45', unit: 'minutes' });
+	assert.deepEqual(hoursFigure(60), { value: '1', unit: 'hour' });
+	assert.deepEqual(hoursFigure(75_000), { value: '1,250', unit: 'hours' });
+	assert.equal(hoursComparison(47 * 60), null);
+	assert.equal(hoursComparison(14 * 24 * 60 + 5), 'That’s more than 14 days, nonstop.');
+});
+
+test('minutes slide: the same total in exact minutes, with the average per book', () => {
+	const runtimes: Record<string, number | null> = { Alpha: 3000, Beta: 601, Gamma: null };
+	const stats = calculateWrap(books, 2026, {
+		metadataFor: (b) => (runtimes[b.title] === null ? null : meta(runtimes[b.title]!))
+	});
+	const minutes = buildSlides(stats).slides.find((s) => s.id === 'minutes')!;
+
+	assert.equal(minutes.title, 'Minutes listened');
+	assert.equal(
+		describeSlide(minutes),
+		'Minutes listened, 2026: 3,601 minutes. That’s about 1,801 minutes per book. Across the 2 of 3 books with a known length.'
+	);
+	assert.equal(slideFilename(minutes, 'square'), 'audy-2026-minutes-listened-square');
+});
+
+test('minutes figure: never rounded to hours; no per-book average for a single book', () => {
+	assert.deepEqual(minutesFigure(75_000), { value: '75,000', unit: 'minutes' });
+	assert.deepEqual(minutesFigure(1), { value: '1', unit: 'minute' });
+	assert.equal(minutesPerBook({ totalMinutes: 600, booksWithRuntime: 1 }), null);
+	assert.equal(minutesPerBook({ totalMinutes: 900, booksWithRuntime: 2 }), 'That’s about 450 minutes per book.');
 });

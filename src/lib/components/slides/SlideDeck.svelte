@@ -15,7 +15,9 @@
 	} from '#lib/utils/slides/slideDeck.ts';
 	import CoverControls from './CoverControls.svelte';
 	import CustomThemeEditor from './CustomThemeEditor.svelte';
+	import HoursSlide from './HoursSlide.svelte';
 	import LengthsSlide from './LengthsSlide.svelte';
+	import MinutesSlide from './MinutesSlide.svelte';
 	import MonthSlide from './MonthSlide.svelte';
 	import SlideEditor from './SlideEditor.svelte';
 	import SlideFrame from './SlideFrame.svelte';
@@ -129,7 +131,11 @@
 <svelte:window bind:innerHeight bind:innerWidth />
 
 {#snippet slideContent(slide: Slide, editable: boolean)}
-	{#if slide.kind === 'top'}
+	{#if slide.kind === 'hours'}
+		<HoursSlide {slide} {size} />
+	{:else if slide.kind === 'minutes'}
+		<MinutesSlide {slide} {size} />
+	{:else if slide.kind === 'top'}
 		<TopListSlide {slide} {size} covers={coversFor(slide.items, $slideOptions.covers[slide.id])} />
 	{:else if slide.kind === 'lengths'}
 		<LengthsSlide {slide} {size} />
