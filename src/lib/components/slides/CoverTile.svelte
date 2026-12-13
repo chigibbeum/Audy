@@ -1,5 +1,11 @@
+<script lang="ts" module>
+	const LIGHT = '#fffdf7';
+	const DARK = '#22142d';
+</script>
+
 <script lang="ts">
 	import type { WrapBook } from '#lib/schemas/index.ts';
+	import { contrastRatio } from '#lib/utils/slides/themes.ts';
 
 	interface Props {
 		book: WrapBook;
@@ -10,6 +16,14 @@
 	let { book, size }: Props = $props();
 
 	let failed = $state(false);
+	/** Letters on the book's own cover color, whatever the theme: light or dark, whichever reads better */
+	const initialsColor = $derived(
+		book.coverColor === null
+			? 'var(--slide-fg)'
+			: contrastRatio(book.coverColor, LIGHT) >= contrastRatio(book.coverColor, DARK)
+				? LIGHT
+				: DARK
+	);
 	const initials = $derived(
 		book.title
 			.split(/\s+/)
@@ -34,7 +48,7 @@
 	{#if book.coverUrl && !failed}
 		<img src={book.coverUrl} alt="" crossorigin="anonymous" onerror={() => (failed = true)} />
 	{:else}
-		<span class="initials" style:font-size="{Math.round(size * 0.3)}px" aria-hidden="true">{initials}</span>
+		<span class="initials" style:color={initialsColor} style:font-size="{Math.round(size * 0.3)}px" aria-hidden="true">{initials}</span>
 	{/if}
 </div>
 
@@ -59,7 +73,6 @@
 	.initials {
 		font-family: var(--font-display);
 		font-weight: 700;
-		color: var(--slide-fg);
 		opacity: 0.85;
 	}
 </style>

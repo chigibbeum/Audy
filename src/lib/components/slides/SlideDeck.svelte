@@ -4,6 +4,7 @@
 	import { slideOptions } from '#lib/stores/slideOptions.store.ts';
 	import { exportAndDownload } from '#lib/utils/export/imageExporter.ts';
 	import { coversFor } from '#lib/utils/slides/coverChoice.ts';
+	import { themeById, themeStyle } from '#lib/utils/slides/themes.ts';
 	import {
 		SLIDE_SIZES,
 		buildSlides,
@@ -15,7 +16,9 @@
 	import CoverControls from './CoverControls.svelte';
 	import LengthsSlide from './LengthsSlide.svelte';
 	import MonthSlide from './MonthSlide.svelte';
+	import SlideEditor from './SlideEditor.svelte';
 	import SlideFrame from './SlideFrame.svelte';
+	import ThemePicker from './ThemePicker.svelte';
 	import TopListSlide from './TopListSlide.svelte';
 
 	interface Props {
@@ -33,11 +36,14 @@
 	let status = $state('');
 	let root = $state<HTMLElement>();
 	let innerHeight = $state(800);
+	let innerWidth = $state(1024);
+	let editing = $state(false);
 
 	// Keep the position valid when the slide list changes (new year, lookup results)
 	const current = $derived(slides[Math.min(index, slides.length - 1)] as Slide | undefined);
 	const position = $derived(current ? slides.indexOf(current) : 0);
 	const dimensions = $derived(SLIDE_SIZES[size]);
+	const colors = $derived(themeStyle(themeById($slideOptions.theme)));
 
 	function go(to: number) {
 		if (slides.length === 0) return;
@@ -116,7 +122,17 @@
 	}
 </script>
 
-<svelte:window bind:innerHeight />
+<svelte:window bind:innerHeight bind:innerWidth />
+
+{#snippet slideContent(slide: Slide)}
+	{#if slide.kind === 'top'}
+		<TopListSlide {slide} {size} covers={coversFor(slide.items, $slideOptions.covers[slide.id])} />
+	{:else if slide.kind === 'lengths'}
+		<LengthsSlide {slide} {size} />
+	{:else}
+		<MonthSlide {slide} {size} />
+	{/if}
+{/snippet}
 
 <section class="deck" aria-labelledby="deck-heading">
 	<div class="heading-row">
@@ -150,15 +166,10 @@
 				height={dimensions.height}
 				maxPreviewHeight={Math.max(320, innerHeight * 0.7)}
 				description={describeSlide(current)}
+				themeStyle={colors}
 				bind:root
 			>
-				{#if current.kind === 'top'}
-					<TopListSlide slide={current} {size} covers={coversFor(current.items, $slideOptions.covers[current.id])} />
-				{:else if current.kind === 'lengths'}
-					<LengthsSlide slide={current} {size} />
-				{:else}
-					<MonthSlide slide={current} {size} />
-				{/if}
+				{@render slideContent(current)}
 			</SlideFrame>
 
 			<div class="controls">
@@ -169,15 +180,52 @@
 					Next <span aria-hidden="true">→</span>
 				</button>
 				<span class="spacer"></span>
+				<button type="button" class="secondary edit" onclick={() => (editing = true)} disabled={busy}>
+					<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+						<path
+							d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						/>
+					</svg>
+					Edit
+				</button>
 				<button type="button" class="primary" onclick={downloadOne} disabled={busy}>Download this slide</button>
 				<button type="button" class="secondary" onclick={downloadAll} disabled={busy}>Download all</button>
 			</div>
-			{#if current.kind === 'top'}
-				<CoverControls slide={current} choice={$slideOptions.covers[current.id]} disabled={busy} />
-			{/if}
 			<p class="hint">Tip: use the left and right arrow keys to move between slides.</p>
 			<p class="status" role="status">{status}</p>
 		</div>
+
+		<SlideEditor
+			bind:open={editing}
+			counter="Slide {position + 1} of {slides.length}: {current.title}"
+			onPrevious={() => go(position - 1)}
+			onNext={() => go(position + 1)}
+		>
+			{#snippet preview()}
+				<SlideFrame
+					width={dimensions.width}
+					height={dimensions.height}
+					maxPreviewHeight={innerWidth < 832 ? Math.max(200, innerHeight * 0.28) : Math.max(320, innerHeight * 0.62)}
+					description={describeSlide(current)}
+					themeStyle={colors}
+					exportable={false}
+				>
+					{@render slideContent(current)}
+				</SlideFrame>
+			{/snippet}
+
+			<ThemePicker />
+			{#if current.kind === 'top'}
+				<CoverControls slide={current} choice={$slideOptions.covers[current.id]} />
+			{:else}
+				<p class="editor-note">Cover choices are on the top authors, genres and narrators slides.</p>
+			{/if}
+		</SlideEditor>
 	{:else}
 		<p>No slides for {stats.year} yet.</p>
 	{/if}
@@ -267,6 +315,18 @@
 
 	.spacer {
 		flex: 1;
+	}
+
+	.edit {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+	}
+
+	.editor-note {
+		margin: 0;
+		font-size: 0.875rem;
+		color: var(--color-ink-soft);
 	}
 
 	button {

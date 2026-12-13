@@ -9,12 +9,16 @@
 		maxPreviewHeight: number;
 		/** Everything the slide shows, read by screen readers instead of the slide's parts */
 		description: string;
+		/** Inline CSS variables for the slide's colors (see `themeStyle`) */
+		themeStyle?: string;
+		/** False for previews: the exporter finds the slide to draw by `data-export-root` */
+		exportable?: boolean;
 		/** The fixed-size element, for exporting */
 		root?: HTMLElement;
 		children: Snippet;
 	}
 
-	let { width, height, maxPreviewHeight, description, root = $bindable(), children }: Props = $props();
+	let { width, height, maxPreviewHeight, description, themeStyle = '', exportable = true, root = $bindable(), children }: Props = $props();
 
 	let available = $state(0);
 	const scale = $derived(
@@ -29,10 +33,11 @@
 <div class="viewport" bind:clientWidth={available} style:height="{height * scale}px">
 	<div
 		class="slide"
-		data-export-root
+		data-export-root={exportable ? '' : undefined}
 		bind:this={root}
 		role="img"
 		aria-label={description}
+		style={themeStyle}
 		style:width="{width}px"
 		style:height="{height}px"
 		style:transform="scale({scale})"
